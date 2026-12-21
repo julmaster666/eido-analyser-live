@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.10.1
+
+- See connection status and the Cetus countdown at your saved overlay position before each hunt.
+- Hide the standby line in Settings → General → Before hunt. In-hunt timings are unchanged.
+
 ## 0.10
 
 - Drag a sample overlay on your desktop before launching Warframe.

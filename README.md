@@ -1,13 +1,13 @@
 # Eido Analyser
 
-[Download Eido Analyser 0.10 · Windows x64](https://github.com/julmaster666/eido-analyser-live/raw/refs/heads/main/downloads/Eido-Analyser-0.10-Windows-x64.zip) · [Changelog](CHANGELOG.md)
+[Download Eido Analyser 0.10.1 · Windows x64](https://github.com/julmaster666/eido-analyser-live/raw/refs/heads/main/downloads/Eido-Analyser-0.10.1-Windows-x64.zip) · [Changelog](CHANGELOG.md)
 
 Extract the ZIP and open `Eido Analyser.exe`. Portable, unsigned executable. No administrator rights required.
 
 - **Automatic solo** starts on launch and follows `%LOCALAPPDATA%\Warframe\EE.log` read-only. No upload.
 - **Create session** immediately generates a session code locally and publishes the latest window of up to 16 runs over HTTPS. Share the same code with all three teammates. Anyone with the code can view the timings. Leaving returns to automatic solo.
 - **Join session** → **Paste code** → **Confirm**. Local reading stops once the client joins.
-- **Auto overlay** is on by default during hunts. Disable it in Settings → General. Drag the text to move it. Lock or hide the clock in Settings.
+- **Auto overlay** is on by default. **Before hunt** shows status and the Cetus countdown between hunts, including on the desktop. Green means the local log or live link is available. Amber means waiting. An estimated timer starts with ~. Disable it in Settings → General. Drag the text to move it. Lock or hide the clock in Settings.
 
 A time sample from the Plains anchors the Cetus estimate when available. Use **Copy code** in the host window. No browser required.
 

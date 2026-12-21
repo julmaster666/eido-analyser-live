@@ -17,7 +17,18 @@ static void drawOverlay(H target){
  if(!saved){DeleteObject(bmp);DeleteDC(dc);return;}
  memset(memory,0,HW*HH*4);SetBkMode(dc,1);
  char s[48];
- if(preview||hist.count){
+ int waiting=!preview&&!hunting;
+ int ready=(!mode||state==1)&&(mode==2||(local&&fileState==1));
+ if(waiting){
+  char*statusLabel=mode&&state!=1?(state==2?T("Hôte absent","Host offline"):T("Connexion...","Connecting...")):
+   mode==2?T("Connecté","Connected"):fileState==2?T("Lecture...","Reading..."):
+   !ready?T("EE.log absent","No EE.log"):mode?T("Hôte","Hosting"):T("Prêt","Ready");
+  label(dc,22,4,hudSmall,0xffffff,statusLabel);
+  if(showClock){
+   sprintf(s,"%s%s %s",phase.observed?"":"~ ",phase.day?T("Nuit dans","Night in"):T("Jour dans","Dawn in"),countdown);
+   label(dc,146,4,hudSmall,0xffffff,s);
+  }
+ }else if(preview||hist.count){
   Run*r=preview?NULL:hist.runs+hist.count-1;
   int j=preview?1:r->boss[2].spawn?2:r->boss[1].spawn?1:0;
   Boss*b=preview?NULL:r->boss+j;
@@ -57,6 +68,13 @@ static void drawOverlay(H target){
   label(dc,91,80,hudDigits,0xffffff,fmt(values[6]));
  }else label(dc,5,3,hudSmall,0xffffff,T("En attente de la chasse","Waiting for hunt"));
  GdiFlush();compose(memory);
+ if(waiting){
+  D*p=memory;
+  for(int y=-5;y<=5;y++)for(int x=-5;x<=5;x++){
+   int d=x*x+y*y;
+   if(d<=25)p[(14+y)*HW+11+x]=d>16?0xff10151c:(ready?0xff65e7ac:0xffffbf63);
+  }
+ }
  if(placing&&!target){
   D*p=memory;for(int i=0;i<HW*HH;i++)if(!p[i])p[i]=0x03000000;
  }

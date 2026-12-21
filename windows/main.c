@@ -2,8 +2,8 @@
 #include "../timing.h"
 #include "tail.h"
 #include "net.h"
-static H win,hud,inst,box,buttons[38],font,big,mono;
-static int local,english=1,placing,saveRuns,theme,shown,autoHud=1,hunting,alpha=255,locked,view=-1,lastSeen,netok;
+static H win,hud,inst,box,buttons[39],font,big,mono;
+static int local,english=1,placing,standby=1,saveRuns,theme,shown,autoHud=1,hunting,alpha=255,locked,view=-1,lastSeen,netok;
 static int state,rtt,pendingSummary;
 static char info[200];
 #define T(a,b) (english?(b):(a))
@@ -54,7 +54,7 @@ static int copiedId,compact=1,joining,canRead,showClock=1;
 typedef struct {D type,id,item,action,flags;H child,dc;int r[4];U data;} DrawItem;
 static void button(DrawItem*b){
  int i=b->id,w=b->r[2],h=b->r[3],down=b->flags&1,disabled=b->flags&4;
- int active=(i==8&&placing)||(i==37&&saveRuns)||(i==5&&autoHud)||(i==13&&locked)||(i==19&&showClock)||(i==23&&autoNight)||(i==24&&toTray)||(i==25&&diagnostics);
+ int active=(i==38&&standby)||(i==8&&placing)||(i==37&&saveRuns)||(i==5&&autoHud)||(i==13&&locked)||(i==19&&showClock)||(i==23&&autoNight)||(i==24&&toTray)||(i==25&&diagnostics);
  active|=(preferences&&((i==32&&!advanced&&!privacy)||(i==22&&advanced)||(i==30&&privacy)));
  if(i==33||i==34){
   rect(b->dc,0,0,w,h,mix(SURFACE,i==34?0x405bee:OK,amount[i]));
@@ -162,7 +162,7 @@ static void tick(void){
   int t=p.seconds;
   if(t>=3600)sprintf(countdown,"%d:%02d:%02d",t/3600,t/60%60,t%60);
   else sprintf(countdown,"%02d:%02d",t/60,t%60);
-  hudDirty=showClock&&(!p.day||!phase.day);phase=p;dirty=1;}
+  hudDirty=(!hunting&&standby)||(showClock&&(!p.day||!phase.day));phase=p;dirty=1;}
  if(copied&&GetTickCount64()>=copied){copied=0;copiedId=0;controls();}
  if(local){
   int delta=tail();dirty|=delta;hudDirty|=delta;
@@ -189,12 +189,13 @@ static void tick(void){
   placing=0;SetWindowLongPtrA(hud,-20,0x08080088|(locked?32:0));prefs(1);controls();redraw();
  }
  archiveTick();
- if(shown!=(placing||(autoHud&&hunting))){
-  shown=placing||(autoHud&&hunting);
+ if(shown!=(placing||(autoHud&&(hunting||standby)))){
+  shown=placing||(autoHud&&(hunting||standby));
   if(shown)renderHud();
   ShowWindow(hud,shown?4:0);
  }
  if(hunting!=wasHunting){
+  hudDirty=1;
   if(mode==1&&!hunting&&fileState==1&&latestRun&&!latestRun->exit)snapshot();
   dirty=1;
   if(preferences)controls();
@@ -294,6 +295,7 @@ static void action(int id){
   SendMessageA(box,0xcf,mode!=0,0);
   SetWindowTextA(box,mode?code:"");
  }else if(id==5){autoHud=!autoHud;prefs(1);}
+ else if(id==38){standby=!standby;prefs(1);}
  else if(id==6)english=!english;
  else if(id==7)theme=(theme+1)%5;
  else if(id==8&&preferences&&!hunting){
@@ -346,7 +348,7 @@ static I proc(H w,D msg,U wp,I lp){
  if((msg==0x133||msg==0x138)&&((H)lp==box||(H)lp==sourceBox)){
   SetTextColor((H)wp,WHITE);SetBkColor((H)wp,0x1d1410);return (I)fieldBrush;
  }
- if(msg==43&&wp>0&&wp<=37&&lp&&((DrawItem*)lp)->id==wp){button((DrawItem*)lp);return 1;}
+ if(msg==43&&wp>0&&wp<=38&&lp&&((DrawItem*)lp)->id==wp){button((DrawItem*)lp);return 1;}
  if(msg==20)return 1;
  if(w==hud&&msg==132)return locked&&!placing?-1:2;
  if(msg==16){if(w==win){if(hidden)tray(2);ExitProcess(0);}else if(placing){action(8);}else{shown=autoHud=0;ShowWindow(w,0);prefs(1);controls();}return 0;}
@@ -364,7 +366,7 @@ static I proc(H w,D msg,U wp,I lp){
   }else if(wp==1)tick();
   return 0;
  }
- if(w==win&&msg==273&&wp>0&&wp<=37&&lp&&(H)lp==buttons[wp]){action((int)wp);return 0;}
+ if(w==win&&msg==273&&wp>0&&wp<=38&&lp&&(H)lp==buttons[wp]){action((int)wp);return 0;}
  return DefWindowProcA(w,msg,wp,lp);
 }
 static void btn(int id,int x,int y,int width){
@@ -390,7 +392,7 @@ void start(void){
  wake=CreateEventA(NULL,0,0,NULL);
  H thread=wake?CreateThread(NULL,0,worker,NULL,0,NULL):NULL;
  if(thread){netok=1;CloseHandle(thread);}
- for(int i=1;i<=37;i++)btn(i,0,0,10);
+ for(int i=1;i<=38;i++)btn(i,0,0,10);
  D dark=1;DwmSetWindowAttribute(win,20,&dark,sizeof dark);
  fieldBrush=CreateSolidBrush(0x1d1410);
  sourceBox=CreateWindowExA(0,"EDIT","",0x40010880,0,0,10,30,win,(H)51,inst,NULL);
