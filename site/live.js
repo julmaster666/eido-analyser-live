@@ -1,6 +1,6 @@
 'use strict'
 const $=id=>document.getElementById(id), main=document.querySelector('main')
-let en=false,rows=[],gen=0,version=0,mode=0,ms=0
+let online=0,en=false,rows=[],gen=0,version=0,mode=0,ms=0
 const tr=(a,b)=>en?b:a
 const diff=(a,b,k=0)=>a&&b?a-b-k:null
 function unpack(row,base){
@@ -28,7 +28,7 @@ function add(parent,tag,text,cls=''){
  const e=document.createElement(tag);e.className=cls;e.textContent=text;parent.append(e);return e
 }
 function status(){
- $('state').textContent=[tr('Entre le code fourni par l’hôte.','Enter the host code.'),tr('En direct','Live')+' · '+ms+' ms',tr('Hôte absent · attente','Host offline · waiting'),tr('Connexion en cours…','Connecting…'),tr('Connexion perdue · nouvelle tentative…','Connection lost · retrying…')][mode]
+ $('state').textContent=[tr('Entre le code fourni par l’hôte.','Enter the host code.'),tr('En direct','Live')+(online?' · '+online+(online<=4?'/4':''):'')+' · '+ms+' ms',tr('Hôte absent · attente','Host offline · waiting'),tr('Connexion en cours…','Connecting…'),tr('Connexion perdue · nouvelle tentative…','Connection lost · retrying…')][mode]
 }
 function render(){
  status();main.replaceChildren()
@@ -55,14 +55,16 @@ function render(){
  }
 }
 async function poll(g,key){
+ const viewer=crypto.randomUUID().replaceAll('-','')
  let retry=500
  while(g===gen){
   let delay=500
   try{
-   const t=performance.now(),res=await fetch('/api/live-v1',{method:'POST',headers:{'Content-Type':'application/x-eido-live'},body:'R'+key+':'+version,cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(6000)})
+   const t=performance.now(),res=await fetch('/api/live-v1',{method:'POST',headers:{'X-Eido-Viewer':viewer,'Content-Type':'application/x-eido-live'},body:'R'+key+':'+version,cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(6000)})
    const text=await res.text()
    if(g!==gen)return
    if(!res.ok)throw Error()
+   online=Number(res.headers.get('X-Eido-Count'))||0
    ms=Math.round(performance.now()-t);mode=text==='WAIT'?2:1
    if(text.startsWith('D')){
     const [id,payload]=text.slice(1).split(':')

@@ -1,3 +1,4 @@
+import {webcrypto as crypto} from 'node:crypto'
 import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
 import assert from 'node:assert/strict'
@@ -11,7 +12,7 @@ const els={}
 const el=id=>els[id]??=new Element()
 el('method').value='48109'
 let step,reply
-const api={document:{querySelector:el,getElementById:el,createElement:()=>new Element(),documentElement:{}},Option:Element,performance,AbortSignal,fetch:async()=>{if(!reply)throw Error();return {ok:true,text:async()=>reply}},setTimeout:cb=>{step=cb}}
+const api={crypto,document:{querySelector:el,getElementById:el,createElement:()=>new Element(),documentElement:{}},Option:Element,performance,AbortSignal,fetch:async()=>{if(!reply)throw Error();return {headers:{get:()=>null},ok:true,text:async()=>reply}},setTimeout:cb=>{step=cb}}
 let cleanPath
 api.location={hash:'#'+'a'.repeat(32),pathname:'/live'}
 api.history={replaceState:(state,title,path)=>{cleanPath=path}}

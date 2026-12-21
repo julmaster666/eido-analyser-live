@@ -38,5 +38,23 @@ try{
  await send(7,row.repeat(7))
  await Promise.all(cursors.map((_,i)=>sync(i,7)))
  assert.deepEqual(await Promise.all(cursors.map(read)),['SAME','SAME','SAME'])
+ const count=async(viewer)=>{
+  const headers={'Content-Type':'application/x-eido-live'}
+  if(viewer)headers['X-Eido-Viewer']=viewer
+  const body=viewer?'R'+key+':7':'H'+secret+':7:'+row.repeat(7)
+  const r=await fetch('http://127.0.0.1:'+s.address().port+'/api/live-v1',{method:'POST',headers,body})
+  assert.equal(await r.text(),viewer?'SAME':key)
+  return Number(r.headers.get('X-Eido-Count'))
+ }
+ assert.equal(await count(),1)
+ for(let i=1;i<=3;i++)assert.equal(await count(String(i).repeat(32)),i+1)
+ assert.equal(await count(),4)
+ assert.equal(await count('1'.repeat(32)),4)
+ t+=8000
+ assert.equal(await count('1'.repeat(32)),4)
+ t+=2500
+ assert.equal(await count(),2)
+ t+=10000
+ assert.equal(await count(),1)
  console.log('relay OK · host + 3 clients')
 }finally{s.close()}

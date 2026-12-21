@@ -23,12 +23,22 @@ int main(void){
   for(int j=0;j<3;j++){r->boss[j].result=1;r->boss[j].points[j?5:3]=1;}
   r->boss[2].end=r->enc+450000+i*1000;
  }
+ History single={.count=1};single.runs[0]=hist.runs[2];
+ Summary once=summarize(&single);
+ if(firstRun(&single)!=0||once.attempts!=1||once.full!=1||once.best!=once.average||once.best!=467000)return 10;
  hist.runs[3].boss[2].result=2;
  Summary s=summarize(&hist);
  if(s.attempts!=3||s.full!=2||s.caps[0]!=3||s.caps[2]!=2||s.best!=466000||s.average!=466500)return 6;
+ Run sample={.start=10000};
+ if(lastLimbTime(&sample,0)!=NONE||shrineTime(&sample,0)!=NONE||shrineTime(&sample,1)!=NONE)return 11;
+ sample.boss[0].points[3]=89912;sample.boss[0].end=138011;
+ sample.boss[1].shrine=163484;sample.boss[1].points[5]=252272;
+ sample.boss[1].end=300371;sample.boss[2].shrine=315357;
+ if(lastLimbTime(&sample,0)!=79912||lastLimbTime(&sample,1)!=242272||
+    shrineTime(&sample,1)!=10473||shrineTime(&sample,2)!=-14)return 12;
  char tag[32],hash[65];
- if(compareTag("v0.11.0-beta")!=1||compareTag("v0.10.0-beta")!=-1||compareTag(VERSION)!=0||compareTag("v0.5.0")!=-1)return 7;
+ if(compareTag("v0.12.0-beta")!=1||compareTag("v0.10.0-beta")!=-1||compareTag(VERSION)!=0||compareTag("v0.5.0")!=-1)return 7;
  if(compareTag("v1.0.0/..")!=-2||compareTag("v1..0")!=-2)return 8;
- if(releaseInfo("{\"tag_name\":\"v0.11.0-beta\",\"body\":\"EXE-SHA256=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"}",tag,hash)!=1||strlen(hash)!=64)return 9;
+ if(releaseInfo("{\"tag_name\":\"v0.12.0-beta\",\"body\":\"EXE-SHA256=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"}",tag,hash)!=1||strlen(hash)!=64)return 9;
  return 0;
 }

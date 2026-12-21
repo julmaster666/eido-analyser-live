@@ -1,6 +1,6 @@
 # Eido Analyser
 
-[Download Eido Analyser 0.10.1 · Windows x64](https://github.com/julmaster666/eido-analyser-live/raw/refs/heads/main/downloads/Eido-Analyser-0.10.1-Windows-x64.zip) · [Changelog](CHANGELOG.md)
+[Download Eido Analyser 0.11 · Windows x64](https://github.com/julmaster666/eido-analyser-live/raw/refs/heads/main/downloads/Eido-Analyser-0.11-Windows-x64.zip) · [Changelog](CHANGELOG.md)
 
 Extract the ZIP and open `Eido Analyser.exe`. Portable, unsigned executable. No administrator rights required.
 
@@ -10,6 +10,11 @@ Extract the ZIP and open `Eido Analyser.exe`. Portable, unsigned executable. No 
 - **Auto overlay** is on by default. **Before hunt** shows status and the Cetus countdown between hunts, including on the desktop. Green means the local log or live link is available. Amber means waiting. An estimated timer starts with ~. Disable it in Settings → General. Drag the text to move it. Lock or hide the clock in Settings.
 
 A time sample from the Plains anchors the Cetus estimate when available. Use **Copy code** in the host window. No browser required.
+
+- **Last Limb** and **Shrine** share a row. Toggle either in General. Shrine appears for Gantulyst and Hydrolyst when they spawn. Last Limb measures time from run start.
+- **Size** in General cycles through 100%, 120%, 140% and 80%. Use Place on screen to see the actual size.
+- **2/4** means a host and one active viewer. The count includes current desktop clients and web tabs, not Warframe squad members. Older clients without a temporary ID are invisible to the counter. IDs expire after 10 seconds without a poll, plus relay refresh time. Solo needs no session.
+- A single tricap counts immediately, even when starting halfway through the night. Open Statistics → Night summary after the run.
 
 Local history lasts until stop, log rotation or exit. Squad names stay local. A question mark means an inferred frame.
 

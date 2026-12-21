@@ -2,9 +2,9 @@
 #include "../timing.h"
 #include "tail.h"
 #include "net.h"
-static H win,hud,inst,box,buttons[39],font,big,mono;
+static H win,hud,inst,box,buttons[42],font,big,mono;
 static int local,english=1,placing,standby=1,saveRuns,theme,shown,autoHud=1,hunting,alpha=255,locked,view=-1,lastSeen,netok;
-static int state,rtt,pendingSummary;
+static int showLast=1,showShrine=1,scaleIndex,online,state,rtt,pendingSummary;
 static char info[200];
 #define T(a,b) (english?(b):(a))
 #define WHITE 0xf9f6f1
@@ -54,7 +54,7 @@ static int copiedId,compact=1,joining,canRead,showClock=1;
 typedef struct {D type,id,item,action,flags;H child,dc;int r[4];U data;} DrawItem;
 static void button(DrawItem*b){
  int i=b->id,w=b->r[2],h=b->r[3],down=b->flags&1,disabled=b->flags&4;
- int active=(i==38&&standby)||(i==8&&placing)||(i==37&&saveRuns)||(i==5&&autoHud)||(i==13&&locked)||(i==19&&showClock)||(i==23&&autoNight)||(i==24&&toTray)||(i==25&&diagnostics);
+ int active=(i==40&&showLast)||(i==41&&showShrine)||(i==38&&standby)||(i==8&&placing)||(i==37&&saveRuns)||(i==5&&autoHud)||(i==13&&locked)||(i==19&&showClock)||(i==23&&autoNight)||(i==24&&toTray)||(i==25&&diagnostics);
  active|=(preferences&&((i==32&&!advanced&&!privacy)||(i==22&&advanced)||(i==30&&privacy)));
  if(i==33||i==34){
   rect(b->dc,0,0,w,h,mix(SURFACE,i==34?0x405bee:OK,amount[i]));
@@ -110,10 +110,9 @@ static void paint(H w,H dc){
    label(dc,178,y+8,mono,GOLD,fmt(water(b)));
    for(int k=1;k<(j?6:4);k++){int x=limb(b,k);label(dc,271+(k-1)*87,y+8,mono,x==NONE?DIM:x<=100?OK:GOLD,fmt(x));}
    label(dc,735,y+8,mono,WHITE,fmt(cap(b,j,1)));
-   int last=b->points[j?5:3];
-   sprintf(s,"%s  %s",T("Dernier limb","Last limb time"),fmt(last?last-r->start:NONE));label(dc,178,y+37,tiny,DIM,s);
+   sprintf(s,"%s  %s",T("Dernier limb","Last limb time"),fmt(lastLimbTime(r,j)));label(dc,178,y+37,tiny,DIM,s);
    if(j&&b->shrine){
-    sprintf(s,"%s  %s     %s",T("Autel","Shrine"),fmt(b->shrine-r->boss[j-1].end-15000),T("Éclats","Shards"));
+    sprintf(s,"%s  %s     %s",T("Autel","Shrine"),fmt(shrineTime(r,j)),T("Éclats","Shards"));
     label(dc,386,y+37,tiny,DIM,s);
     for(int k=0;k<4;k++)if(b->shards[k])label(dc,595+65*k,y+37,tiny,WHITE,fmt(b->shards[k]-(k?b->shards[k-1]:b->shrine)));
    }
@@ -173,6 +172,7 @@ static void tick(void){
  static int lost,lastGeneration;
  if(lastGeneration!=generation){lost=0;lastGeneration=generation;}
  int prior=state;
+ if(online!=connections){online=connections;hudDirty=dirty=1;}
  if(state!=status||latency!=rtt){state=status;rtt=latency;dirty=1;}
  if(mode==2&&seen!=lastSeen){hudDirty=1;lastSeen=seen;memcpy(&hist,&received,sizeof hist);dirty=1;}
  leave();
@@ -219,7 +219,8 @@ static void tick(void){
  if(p.day)armed=0;
  if(mode){
   char*who=mode==1?T("Hôte","Host"):"Client";
-  if(state==1)sprintf(info,"%s   /   %s   %d ms",who,T("En ligne","Online"),rtt);
+  if(state==1&&online)sprintf(info,"%s   /   %d%s   /   %d ms",who,online,online<=4?"/4":"",rtt);
+  else if(state==1)sprintf(info,"%s   /   %s   %d ms",who,T("En ligne","Online"),rtt);
   else sprintf(info,"%s   /   %s",who,state==2?T("Hôte absent","Host offline"):T("Connexion...","Connecting..."));
  }else sprintf(info,"%s",local?(fileState==1?"Solo   /   EE.log":fileState==2?T("Lecture...","Reading..."):T("EE.log indisponible","EE.log unavailable")):T("EE.log indisponible","EE.log unavailable"));
  if(mode==1&&state==1&&!fileState)sprintf(info,T("En ligne  /  EE.log absent","Online  /  EE.log missing"));
@@ -285,7 +286,7 @@ static void action(int id){
    hunting=0;SetTimer(win,1,125,NULL);
   }
   copiedId=0;copied=0;
-  enter();generation++;mode=id==2?1:id==3?2:0;status=latency=0;
+  enter();generation++;mode=id==2?1:id==3?2:0;online=connections=status=latency=0;
   memset(secret,0,33);memset(code,0,33);
   if(mode==1){memcpy(secret,key,33);memcpy(code,viewer,33);outbound.count=0;revision=1;}
   if(mode==2){memcpy(code,key,33);lastSeen=seen;}
@@ -295,6 +296,9 @@ static void action(int id){
   SendMessageA(box,0xcf,mode!=0,0);
   SetWindowTextA(box,mode?code:"");
  }else if(id==5){autoHud=!autoHud;prefs(1);}
+ else if(id==40){showLast=!showLast;prefs(1);}
+ else if(id==41){showShrine=!showShrine;prefs(1);}
+ else if(id==39){scaleIndex=(scaleIndex+1)%4;prefs(1);}
  else if(id==38){standby=!standby;prefs(1);}
  else if(id==6)english=!english;
  else if(id==7)theme=(theme+1)%5;
@@ -309,7 +313,7 @@ static void action(int id){
  else if(id==12)alpha=alpha==255?204:alpha==204?153:255;
  else if(id==13&&!placing){locked=!locked;SetWindowLongPtrA(hud,-20,0x08080088|(locked?32:0));}
  else if(id==14&&mode==1)copyCode();
- else if(id==16&&mode){enter();generation++;status=latency=0;leave();SetEvent(wake);}
+ else if(id==16&&mode){enter();generation++;online=connections=status=latency=0;leave();SetEvent(wake);}
  else if(id==17){compact=!compact;sizeWindow();}
  else if(id==19)showClock=!showClock;
  else if(id==20){
@@ -348,7 +352,7 @@ static I proc(H w,D msg,U wp,I lp){
  if((msg==0x133||msg==0x138)&&((H)lp==box||(H)lp==sourceBox)){
   SetTextColor((H)wp,WHITE);SetBkColor((H)wp,0x1d1410);return (I)fieldBrush;
  }
- if(msg==43&&wp>0&&wp<=38&&lp&&((DrawItem*)lp)->id==wp){button((DrawItem*)lp);return 1;}
+ if(msg==43&&wp>0&&wp<=41&&lp&&((DrawItem*)lp)->id==wp){button((DrawItem*)lp);return 1;}
  if(msg==20)return 1;
  if(w==hud&&msg==132)return locked&&!placing?-1:2;
  if(msg==16){if(w==win){if(hidden)tray(2);ExitProcess(0);}else if(placing){action(8);}else{shown=autoHud=0;ShowWindow(w,0);prefs(1);controls();}return 0;}
@@ -366,7 +370,7 @@ static I proc(H w,D msg,U wp,I lp){
   }else if(wp==1)tick();
   return 0;
  }
- if(w==win&&msg==273&&wp>0&&wp<=38&&lp&&(H)lp==buttons[wp]){action((int)wp);return 0;}
+ if(w==win&&msg==273&&wp>0&&wp<=41&&lp&&(H)lp==buttons[wp]){action((int)wp);return 0;}
  return DefWindowProcA(w,msg,wp,lp);
 }
 static void btn(int id,int x,int y,int width){
@@ -392,7 +396,7 @@ void start(void){
  wake=CreateEventA(NULL,0,0,NULL);
  H thread=wake?CreateThread(NULL,0,worker,NULL,0,NULL):NULL;
  if(thread){netok=1;CloseHandle(thread);}
- for(int i=1;i<=38;i++)btn(i,0,0,10);
+ for(int i=1;i<=41;i++)btn(i,0,0,10);
  D dark=1;DwmSetWindowAttribute(win,20,&dark,sizeof dark);
  fieldBrush=CreateSolidBrush(0x1d1410);
  sourceBox=CreateWindowExA(0,"EDIT","",0x40010880,0,0,10,30,win,(H)51,inst,NULL);

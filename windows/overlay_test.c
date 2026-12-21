@@ -17,5 +17,15 @@ int main(void){
  memset(pixels,0,sizeof pixels);pixels[bottom]=0xffffff;
  compose(pixels);
  if(pixels[bottom]!=0xffffe69du)return 3;
- return pixels[bottom+1]>>24!=235;
+ if(pixels[bottom+1]>>24!=235)return 4;
+ static D dest[HW*HH*2];
+ pixels[0]=0xffffffffu;pixels[HW*HH-1]=0xffabcdef;
+ for(int k=0;k<4;k++){
+  int w=HW*scales[k]/100,h=HH*scales[k]/100;
+  dest[w*h]=123;
+  resizeHud(dest,pixels,w,h);
+  if(dest[0]!=pixels[0]||dest[w*h-1]!=pixels[HW*HH-1]||dest[w*h]!=123)return 5;
+  if(!k&&memcmp(dest,pixels,sizeof pixels))return 6;
+ }
+ return 0;
 }

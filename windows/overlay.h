@@ -23,6 +23,10 @@ static void drawOverlay(H target){
   char*statusLabel=mode&&state!=1?(state==2?T("Hôte absent","Host offline"):T("Connexion...","Connecting...")):
    mode==2?T("Connecté","Connected"):fileState==2?T("Lecture...","Reading..."):
    !ready?T("EE.log absent","No EE.log"):mode?T("Hôte","Hosting"):T("Prêt","Ready");
+  if(mode&&ready&&online){
+   sprintf(s,"%s %d%s",statusLabel,online,online<=4?"/4":"");
+   statusLabel=s;
+  }
   label(dc,22,4,hudSmall,0xffffff,statusLabel);
   if(showClock){
    sprintf(s,"%s%s %s",phase.observed?"":"~ ",phase.day?T("Nuit dans","Night in"):T("Jour dans","Dawn in"),countdown);
@@ -43,8 +47,8 @@ static void drawOverlay(H target){
    if(changed)reveal=0;
    for(int i=0;i<7;i++){
     if(!changed&&previous[i]==NONE&&values[i]!=NONE){
-     revealX=i==0||i==6?91:5+(i-1)*71;
-     revealY=i==0?30:i==6?80:55;
+     revealX=i==0?91:i==6?271:5+(i-1)*71;
+     revealY=i==0?30:i==6?30:55;
      reveal=GetTickCount64();SetTimer(win,3,20,NULL);
     }
     previous[i]=values[i];
@@ -64,8 +68,17 @@ static void drawOverlay(H target){
    SelectObject(dc,hudDigits);SetTextColor(dc,0xffffff);
    DrawTextA(dc,fmt(values[i]),-1,clip,32|0x8000);
   }
-  label(dc,5,80,hudSmall,0xffffff,"Capshot");
-  label(dc,91,80,hudDigits,0xffffff,fmt(values[6]));
+  label(dc,187,30,hudSmall,0xffffff,"Capshot");
+  label(dc,271,30,hudDigits,0xffffff,fmt(values[6]));
+  if(showLast){
+   label(dc,5,80,hudSmall,0xffffff,"Last Limb");
+   label(dc,91,80,hudDigits,0xffffff,fmt(preview?242272:lastLimbTime(r,j)));
+  }
+  if(showShrine&&j){
+   int x=showLast?187:5;
+   label(dc,x,80,hudSmall,0xffffff,T("Autel","Shrine"));
+   label(dc,x+65,80,hudDigits,0xffffff,fmt(preview?10473:shrineTime(r,j)));
+  }
  }else label(dc,5,3,hudSmall,0xffffff,T("En attente de la chasse","Waiting for hunt"));
  GdiFlush();compose(memory);
  if(waiting){
@@ -91,7 +104,19 @@ static void drawOverlay(H target){
  if(target)GdiAlphaBlend(target,172,433,HW,HH,dc,0,0,HW,HH,0x01000000u|((D)alpha<<16));
  else{
   int size[2]={HW,HH},origin[2]={0,0};unsigned char blend[]={0,0,(unsigned char)alpha,1};
+  H scaled=NULL;
+  if(scaleIndex){
+   int width=HW*scales[scaleIndex]/100,height=HH*scales[scaleIndex]/100;
+   header[1]=width;header[2]=(D)-height;
+   H pixels=NULL;
+   scaled=CreateDIBSection(dc,header,0,&pixels,NULL,0);
+   if(scaled&&pixels){
+    resizeHud(pixels,memory,width,height);
+    if(SelectObject(dc,scaled)){size[0]=width;size[1]=height;}
+   }
+  }
   UpdateLayeredWindow(hud,NULL,NULL,size,dc,origin,0,blend,2);
+  if(scaled){SelectObject(dc,bmp);DeleteObject(scaled);}
  }
  SelectObject(dc,saved);DeleteObject(bmp);DeleteDC(dc);
 }

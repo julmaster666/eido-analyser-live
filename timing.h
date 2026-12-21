@@ -19,6 +19,14 @@ static void reset(void){
  memset(&hist,0,sizeof hist);used=skip=active=arrival=gate=shrine=0;boss=-1;
  memset(shards,0,sizeof shards);
 }
+static int lastLimbTime(Run*r,int j){
+ int t=r->boss[j].points[j?5:3];
+ return t&&r->start?t-r->start:NONE;
+}
+static int shrineTime(Run*r,int j){
+ if(!j||!r->boss[j].shrine||!r->boss[j-1].end)return NONE;
+ return r->boss[j].shrine-r->boss[j-1].end-15000;
+}
 static int water(Boss*b){return b->points[0]?b->points[0]-b->spawn:NONE;}
 static int limb(Boss*b,int i){return b->points[i]&&b->points[i-1]?b->points[i]-b->points[i-1]-17186:NONE;}
 static int cap(Boss*b,int j,int site){int t=b->points[j?5:3];return t&&b->end?b->end-t-(site?48099:48109):NONE;}

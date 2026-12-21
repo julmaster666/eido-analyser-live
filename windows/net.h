@@ -6,7 +6,25 @@ static H lock,wake;
 static int mode,generation,revision,status,latency;
 static char code[33],secret[33],out[MAXWIRE],in[MAXWIRE],body[MAXWIRE+100];
 static History outbound,received,copyNet;
-static int seq,seen;
+static int seq,seen,connections;
+static W viewerHeader[128];
+static D replyCount;
+static void prepareHeaders(int client){
+ W *src=L("Content-Type: application/x-eido-live\r\n");
+ int n=0;
+ while(*src)viewerHeader[n++]=*src++;
+ unsigned char random[16];
+ if(client&&!BCryptGenRandom(NULL,random,16,2)){
+  src=L("X-Eido-Viewer: ");
+  while(*src)viewerHeader[n++]=*src++;
+  for(int i=0;i<16;i++){
+   viewerHeader[n++]="0123456789abcdef"[random[i]>>4];
+   viewerHeader[n++]="0123456789abcdef"[random[i]&15];
+  }
+  viewerHeader[n++]=13;viewerHeader[n++]=10;
+ }
+ viewerHeader[n]=0;
+}
 static void enter(void){AcquireSRWLockExclusive(&lock);}
 static void leave(void){ReleaseSRWLockExclusive(&lock);}
 static int hexok(char*s){
@@ -62,8 +80,10 @@ static int post(W*host){
  if(!req)return 0;
  D disabled=3,len=(D)strlen(body),codeHTTP=0,size=4,total=0,n;
  int ok=0;
- if(WinHttpSetOption(req,63,&disabled,4)&&WinHttpSendRequest(req,L("Content-Type: application/x-eido-live\r\n"),(D)-1,body,len,len,0)&&WinHttpReceiveResponse(req,NULL)
+ if(WinHttpSetOption(req,63,&disabled,4)&&WinHttpSendRequest(req,viewerHeader,(D)-1,body,len,len,0)&&WinHttpReceiveResponse(req,NULL)
   &&WinHttpQueryHeaders(req,19|0x20000000,NULL,&codeHTTP,&size,NULL)&&codeHTTP==200){
+   size=sizeof replyCount;
+   if(!WinHttpQueryHeaders(req,65535|0x20000000,L("X-Eido-Count"),&replyCount,&size,NULL)||replyCount>33)replyCount=0;
    while(total<sizeof(in)-1&&WinHttpReadData(req,in+total,sizeof(in)-1-total,&n)){
     if(!n){in[total]=0;ok=1;break;}total+=n;
    }
@@ -80,7 +100,7 @@ static D worker(H unused){
  for(;;){
   WaitForSingleObject(wake,(D)wait);
   enter();int g=generation,m=mode,r=revision;
-  if(g!=last){seq=0;last=g;delay=500;}
+  if(g!=last){seq=0;last=g;delay=500;prepareHeaders(m==2);}
   if(!m){leave();disconnect();wait=-1;continue;}
   if(m==1){memcpy(&copyNet,&outbound,sizeof copyNet);sprintf(body,"H%s:%d:",secret,r);}
   else sprintf(body,"R%s:%d",code,seq);
@@ -100,7 +120,7 @@ static D worker(H unused){
   }
   enter();
   if(g==generation){
-   status=state;latency=ms;
+   status=state;latency=ms;connections=state==1?(int)replyCount:0;
    if(changed){seq=next;memcpy(&received,&copyNet,sizeof received);seen++;}
   }
   leave();

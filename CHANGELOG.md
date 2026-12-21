@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11
+
+- Last Limb and Shrine now share one overlay row. Switch either off in General. Water and Capshot share the other row.
+- See active connections including the host before hunts and in the main window. Update all clients for accurate counts.
+- Adjust overlay size from 80% to 140% in General. Your choice is saved.
+- Solo stays automatic. A single tricap counts in the summary even if you start mid-night.
+
 ## 0.10.1
 
 - See connection status and the Cetus countdown at your saved overlay position before each hunt.

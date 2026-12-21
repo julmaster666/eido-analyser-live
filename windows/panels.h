@@ -26,6 +26,9 @@ static char *caption(int id){
  case 8:return placing?T("Valider la position","Save position"):T("Placer sur l'écran","Place on screen");
  case 35:return T("Choisir le dossier","Choose folder");
  case 36:return T("Ouvrir le dossier","Open folder");
+ case 40:return showLast?T("Last Limb · Oui","Last Limb · On"):T("Last Limb · Non","Last Limb · Off");
+ case 41:return showShrine?T("Autel · Oui","Shrine · On"):T("Autel · Non","Shrine · Off");
+ case 39:{static char sizeLabel[40];sprintf(sizeLabel,T("Taille · %d %%","Size · %d%%"),scales[scaleIndex]);return sizeLabel;}
  case 38:return standby?T("Avant la chasse · Oui","Before hunt · On"):T("Avant la chasse · Non","Before hunt · Off");
  case 37:return saveRuns?T("Sauvegarde activée","Saving on"):T("Sauvegarde désactivée","Saving off");
  case 9:return "<";
@@ -56,7 +59,7 @@ static void controls(void){
  for(int i=1;i<=32;i++)ShowWindow(buttons[i],0);
  int width=preferences||compact?738:912;
  for(int i=33;i<=34;i++)SetWindowPos(buttons[i],NULL,width-44*(35-i),0,44,35,0x54);
- for(int i=35;i<=38;i++)ShowWindow(buttons[i],0);
+ for(int i=35;i<=41;i++)ShowWindow(buttons[i],0);
  ShowWindow(box,0);ShowWindow(sourceBox,0);
  if(preferences){
   place(32,26,22,115);place(22,149,22,116);place(30,273,22,249);place(18,568,22,126);
@@ -77,7 +80,8 @@ static void controls(void){
    return;
   }
   place(6,42,150,194);place(7,264,150,194);place(8,486,150,194);
-  place(38,486,394,194);EnableWindow(buttons[38],autoHud);
+  place(40,34,486,134);place(41,542,486,144);
+  place(39,264,394,194);place(38,486,394,194);EnableWindow(buttons[38],autoHud);
   place(19,42,262,194);place(12,264,262,194);place(13,486,262,194);
   EnableWindow(buttons[8],!hunting);EnableWindow(buttons[13],!placing);
   place(20,486,320,194);place(5,42,320,194);
@@ -122,7 +126,7 @@ static void paintPreferences(H dc){
   label(dc,42,222,font,OK,info);
   panelText(dc,42,252,T("Solo hors ligne · Aucune donnée de chasse envoyée.","Offline solo · No hunt data sent."));
   panelText(dc,42,275,T("Hôte · Temps et résultats de 16 runs maximum. Aucun pseudo ni ligne brute.","Host · Timings and results for up to 16 runs. No names or raw log lines."));
-  panelText(dc,42,298,T("Client · Code et numéro de révision. Toute personne avec le code peut consulter.","Client · Code and revision number. Anyone with the code can view results."));
+  panelText(dc,42,298,T("Client · Code, révision et identifiant temporaire. Accès avec le code.","Client · Code, revision and temporary ID. Anyone with the code can view results."));
   panelText(dc,42,321,T("Relais HTTPS · eido-analyser.onrender.com · Adresse IP visible du serveur.","HTTPS relay · eido-analyser.onrender.com · Server sees your IP address."));
   panelText(dc,42,344,T("Aucun accès à la mémoire du jeu. Aucune automatisation.","No game memory access or gameplay automation."));
   roundBox(dc,26,379,670,174,SURFACE,EDGE);
@@ -172,7 +176,7 @@ static void paintPreferences(H dc){
    case READY:statusText=hunting||mode?T("Attends la fin de la chasse et quitte le partage pour installer.","Finish the hunt and leave the shared session to install."):T("SHA-256 vérifié · Installer remplace l'EXE et conserve une sauvegarde.","SHA-256 verified · Install replaces the EXE and keeps a backup.");break;
    case INSTALLED:statusText=T("Installation terminée · Ferme puis relance Eido Analyser.","Installed · Close and reopen Eido Analyser.");break;
    case WRITE_ERROR:statusText=T("Échec · Vérifie les droits du dossier et les fichiers .new et .bak.","Failed · Check folder permissions and existing .new or .bak files.");break;
-   case RESTORE_ERROR:statusText=T("Restauration manuelle requise · Ancien EXE dans .0.10.1.bak","Manual recovery required · Original saved as .0.10.1.bak");break;
+   case RESTORE_ERROR:statusText=T("Restauration manuelle requise · Ancien EXE dans .0.11.0.bak","Manual recovery required · Original saved as .0.11.0.bak");break;
   }
   panelText(dc,42,510,statusText);
   return;
@@ -185,7 +189,7 @@ static void paintPreferences(H dc){
  panelText(dc,264,234,T("Opacité du texte","Text opacity"));
  panelText(dc,486,234,T("Verrouillage de la position","Overlay position"));
  roundBox(dc,26,390,670,170,SURFACE,EDGE);
- panelText(dc,42,403,placing?T("Déplace le texte puis valide sa position.","Drag the text, then save its position."):T("Aperçu en jeu","Overlay preview  /  sample"));
+ panelText(dc,42,403,placing?T("Déplace puis valide","Drag, then save"):T("Aperçu en jeu","Overlay preview"));
  drawOverlay(dc);
 }
 static void sessionPanel(H dc,int l){

@@ -31,18 +31,27 @@ export function makeLive(now=Date.now){
   const m=/^([HR])([0-9a-f]{32}):(\d{1,8})(?::([0-9,;]*))?$/.exec(body)
   if(!m)return end(400,'')
   const [,type,key,id,payload]=m
+  // Count active viewers, never IPs or game accounts. Older readers stay compatible.
+  const presence=(viewers,viewer)=>{
+   for(const [k,last] of viewers)if(t-last>=10000)viewers.delete(k)
+   if(viewer&&/^[a-f0-9]{32}$/.test(viewer)&&(viewers.size<32||viewers.has(viewer)))viewers.set(viewer,t)
+   res.setHeader('X-Eido-Count',String(1+viewers.size))
+  }
   if(type==='H'){
    if(payload===undefined||!/^((?:\d{1,10},){44}\d{1,10};){0,16}$/.test(payload)||payload.split(/[,;]/).some(x=>Number(x)>1999999999))return end(400,'')
    const code=createHash('sha256').update('eido-v1:'+key).digest('hex').slice(0,32)
    const prev=rooms.get(code)
    if(!prev&&rooms.size>=512)return end(503,'')
    if(prev&&(+id<prev.id||(+id===prev.id&&payload!==prev.payload)))return end(409,'')
-   rooms.set(code,{id:+id,payload,time:t})
+   const viewers=prev?.viewers??new Map()
+   presence(viewers)
+   rooms.set(code,{id:+id,payload,time:t,viewers})
    return end(200,code)
   }
   if(payload!==undefined)return end(400,'')
   const room=rooms.get(key)
   if(!room||now()-room.time>12500)return end(200,'WAIT')
+  presence(room.viewers,req.headers['x-eido-viewer'])
   return end(200,+id===room.id?'SAME':'D'+room.id+':'+room.payload)
  }
 }

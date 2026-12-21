@@ -1,9 +1,9 @@
 // Only subclass our own buttons. No global pointer or keyboard hooks.
-static H originals[39];
-static int hot,amount[39];
+static H originals[42];
+static int hot,amount[42];
 static I hoverProc(H w,D msg,U wp,I lp){
- int i=1;while(i<=38&&buttons[i]!=w)i++;
- if(i>38||!originals[i])return DefWindowProcA(w,msg,wp,lp);
+ int i=1;while(i<=41&&buttons[i]!=w)i++;
+ if(i>41||!originals[i])return DefWindowProcA(w,msg,wp,lp);
  if(msg==512&&hot!=i){
   struct {D size,flags;H child;D time;} track={sizeof track,2,w,0};
   if(TrackMouseEvent(&track)){hot=i;SetTimer(win,2,20,NULL);}
@@ -12,7 +12,7 @@ static I hoverProc(H w,D msg,U wp,I lp){
 }
 static void animate(void){
  int moving=0;
- for(int i=1;i<=38;i++){
+ for(int i=1;i<=41;i++){
   int goal=i==hot?6:0;
   if(amount[i]!=goal){
    amount[i]+=amount[i]<goal?1:-1;moving=1;
