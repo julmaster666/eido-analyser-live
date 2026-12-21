@@ -96,7 +96,7 @@ API(user32,int,GetWindowRect,H,int*);
 API(user32,int,UpdateLayeredWindow,H,H,H,int*,H,int*,D,unsigned char*,D);
 API(gdi32,H,CreateDIBSection,H,H,D,H*,H,D);
 API(gdi32,int,GdiFlush,void);
-API(user32,D,SetBkColor,H,D);
+API(gdi32,D,SetBkColor,H,D);
 API(user32,int,SetWindowTextW,H,W*);
 API(gdi32,H,CreatePen,int,int,D);
 API(gdi32,int,RoundRect,H,int,int,int,int,int,int);
