@@ -159,7 +159,7 @@ jobs:
           }
   publish:
     needs: smoke
-    if: github.repository == 'julmaster666/eido-analyser-live' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Release Eido Analyser 0.9 beta'
+    if: github.repository == 'julmaster666/eido-analyser-live' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Publish verified 0.9 release notes'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -178,7 +178,9 @@ jobs:
           sha256sum -c "$ASSET.sha256"
           EXEHASH=$(sha256sum 'Eido Analyser.exe' | cut -d' ' -f1)
           printf '\nWindows x64 · Portable · Unsigned\n\nEXE-SHA256=%s\n\nZIP SHA-256 %s\n' "$EXEHASH" "$(cut -d' ' -f1 "$ASSET.sha256")" >> ../changes.md
-          gh release create "$TAG" "$ASSET" "$ASSET.sha256" --draft --prerelease --target "$GITHUB_SHA" --title "Eido Analyser 0.9" --notes-file ../changes.md
+          echo '9e57ccbcd676442693af59b643e0a2b4047e362b75842d6e6663dbdb3f689557  Eido-Analyser-0.9-Windows-x64.zip' | sha256sum -c -
           gh release download "$TAG" --pattern "$ASSET" --dir verify
           cmp "$ASSET" "verify/$ASSET"
-          gh release edit "$TAG" --draft=false --prerelease
+          printf '\nThe app still displays v0.9.0-beta. If you have this build, no new download is needed.\n' >> ../changes.md
+          gh release edit "$TAG" --title "Eido Analyser 0.9" --notes-file ../changes.md --prerelease=false --latest
+          test "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" = "$TAG"
