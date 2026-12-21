@@ -39,6 +39,7 @@ jobs:
             downloads/Eido Analyser.exe
             downloads/*.zip.sha256
             downloads/Eido-Analyser-0.12-Windows-x64.zip
+            downloads/Eido-Analyser-0.11-Windows-x64.zip
   smoke:
     needs: build
     strategy:
@@ -218,4 +219,28 @@ jobs:
               if ([UI]::IsWindowEnabled([UI]::FindWindow('EidoLive','Eido Overlay'))) { throw 'Lock lost after restart' }
               [UI]::SendMessage($newWindow,16,0,0) | Out-Null
             } finally { if (!$test.HasExited) { $test.CloseMainWindow() | Out-Null } }
+          }
+
+          if ('${{ matrix.folder }}' -eq 'downloads') {
+            Clear-Content $file
+            Expand-Archive '.\Eido-Analyser-0.11-Windows-x64.zip' -DestinationPath '.\previous'
+            $exe = '.\previous\Eido Analyser.exe'
+            $before = (Get-FileHash $exe).Hash
+            $old = Start-Process $exe -PassThru
+            try {
+              if (!$old.WaitForInputIdle(10000)) { throw '0.11 startup failed' }
+              Start-Sleep -Seconds 1
+              $w = [UI]::FindWindow('EidoLive','Eido Analyser')
+              foreach ($id in 18,22,26) { [UI]::SendMessage([UI]::GetDlgItem($w,$id),245,0,0) | Out-Null }
+              $b = [UI]::GetDlgItem($w,29)
+              for ($i=0;$i -lt 120 -and ![UI]::IsWindowVisible($b);$i++) { Start-Sleep -Milliseconds 250 }
+              if (![UI]::IsWindowVisible($b)) { throw '0.11 did not detect the new version' }
+              [UI]::SendMessage($b,245,0,0) | Out-Null
+              for ($i=0;$i -lt 140 -and [UI]::Text($w,29) -ne 'Install';$i++) { Start-Sleep -Milliseconds 250 }
+              if ([UI]::Text($w,29) -ne 'Install') { throw '0.11 did not verify GitHub download' }
+              [UI]::SendMessage($b,245,0,0) | Out-Null
+              if ((Get-FileHash $exe).Hash -ne (Get-FileHash '.\Eido Analyser.exe').Hash) { throw 'Live replacement mismatch' }
+              if ((Get-FileHash "$exe.0.11.0.bak").Hash -ne $before) { throw 'Backup mismatch' }
+              Write-Host 'Real 0.11 -> 0.12 update and backup verified'
+            } finally { if (!$old.HasExited -and $w) { [UI]::SendMessage($w,16,0,0) | Out-Null } }
           }
