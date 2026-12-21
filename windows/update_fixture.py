@@ -13,7 +13,7 @@ with tempfile.TemporaryDirectory() as work:
     fixture='''static D getRemote(W*server,W*url,void*dest,D cap){
  static const unsigned char bytes[]={'''+','.join(map(str,data))+'''};
  if(dest==imageData){memcpy(dest,bytes,sizeof bytes);return sizeof bytes;}
- return sprintf(dest,"[{\\"tag_name\\":\\"v0.9.0-beta\\",\\"body\\":\\"EXE-SHA256='''+h+'''\\"}]");
+ return sprintf(dest,"[{\\"tag_name\\":\\"v0.10.0-beta\\",\\"body\\":\\"EXE-SHA256='''+h+'''\\"}]");
 }
 '''
     desktop.write_text(s[:s.index('static D getRemote')]+fixture+s[s.index('static int verified'):])

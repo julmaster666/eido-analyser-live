@@ -235,6 +235,11 @@ static void copyCode(void){
  if(mem)GlobalFree(mem);
 }
 static void action(int id){
+ if(id==1){
+  if(mode==1&&!preferences&&!joining&&ShellExecuteW(win,L("open"),L("https://eido-analyser.onrender.com/#homePost"),NULL,NULL,1)<=32)
+   MessageBoxA(win,"https://eido-analyser.onrender.com/#homePost","Eido Analyser",64);
+  return;
+ }
  if(id==34){SendMessageA(win,16,0,0);return;}
  if(id==33){ShowWindow(win,6);return;}
  if(id==31&&preferences&&privacy){

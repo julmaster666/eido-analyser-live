@@ -46,7 +46,7 @@ static char latest[32],digest[65];
 static unsigned char imageData[2097152];
 static D imageSize;
 static D getRemote(W*server,W*url,void*dest,D cap){
- H h=WinHttpOpen(L("EidoAnalyser/0.8"),1,NULL,NULL,0),c=NULL,q=NULL;
+ H h=WinHttpOpen(L("EidoAnalyser/0.9"),1,NULL,NULL,0),c=NULL,q=NULL;
  D disable=3,n=0,total=0,statusCode=0,len=4,got=0;
  U deadline=GetTickCount64()+30000;
  if(h&&WinHttpSetTimeouts(h,4000,4000,4000,5000))c=WinHttpConnect(h,server,443,0);
@@ -106,7 +106,7 @@ static int installUpdate(void){
  if(!n||n>=1024||exe[1]!=':'||!verified()||compareTag(latest)!=1)return WRITE_ERROR;
  memcpy(tmp,exe,n*2);memcpy(backup,exe,n*2);
  memcpy(tmp+n,L(".new"),sizeof(L".new"));
- memcpy(backup+n,L(".0.8.0-beta.bak"),sizeof(L".0.8.0-beta.bak"));
+ memcpy(backup+n,L(".0.9.0-beta.bak"),sizeof(L".0.9.0-beta.bak"));
  H f=CreateFileW(tmp,0x40000000,0,NULL,1,128,NULL);
  if(f==(H)-1)return WRITE_ERROR;
  int ok=WriteFile(f,imageData,imageSize,&written,NULL)&&written==imageSize&&FlushFileBuffers(f);

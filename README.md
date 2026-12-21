@@ -1,11 +1,12 @@
 # Eido Analyser
 
-[Download Eido Analyser 0.8 beta · Windows x64](https://github.com/julmaster666/eido-analyser-live/raw/refs/heads/main/downloads/Eido-Analyser-0.8-Windows-x64.zip)
+[Download Eido Analyser 0.9 beta · Windows x64](https://github.com/julmaster666/eido-analyser-live/raw/refs/heads/main/downloads/Eido-Analyser-0.9-Windows-x64.zip)
 
 Extract the ZIP and open `Eido Analyser.exe`. Portable, unsigned beta. No administrator rights required.
 
 - **Automatic solo** starts on launch and follows `%LOCALAPPDATA%\Warframe\EE.log` read-only. No upload.
 - **Create session** immediately generates a session code locally and publishes the latest window of up to 16 runs over HTTPS. Share the same code with all three teammates. Anyone with the code can view the timings. Leaving returns to automatic solo.
+- **Upload run** opens the website import form in the default browser. Host only. Choose the log and confirm publication on the website. Gate transitions never open this form. Live sharing is separate.
 - **Join session** → **Paste code** → **Confirm**. Local reading stops once the client joins.
 - **Auto overlay** is on by default during hunts. Disable it in Settings → General. Drag the text to move it. Lock or hide the clock in Settings.
 

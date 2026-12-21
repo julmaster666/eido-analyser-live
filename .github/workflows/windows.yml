@@ -24,8 +24,8 @@ jobs:
           cmp first.exe "Eido Analyser.exe"
           python3 windows/update_fixture.py
           cd downloads
-          sha256sum -c Eido-Analyser-0.8-Windows-x64.zip.sha256
-          unzip -q Eido-Analyser-0.8-Windows-x64.zip
+          sha256sum -c Eido-Analyser-0.9-Windows-x64.zip.sha256
+          unzip -q Eido-Analyser-0.9-Windows-x64.zip
           sha256sum -c SHA256SUMS
           cmp EidoAnalyser.exe "Eido Analyser.exe"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -36,7 +36,7 @@ jobs:
             UpdateFixture.exe
             downloads/Eido Analyser.exe
             downloads/*.zip.sha256
-            downloads/Eido-Analyser-0.8-Windows-x64.zip
+            downloads/Eido-Analyser-0.9-Windows-x64.zip
   smoke:
     needs: build
     strategy:
@@ -86,6 +86,7 @@ jobs:
             $hud = [UI]::FindWindow('EidoLive','Eido Overlay')
             if ($p.HasExited -or !$p.Responding -or !$window -or ![UI]::IsWindowVisible($hud)) { throw 'Automatic solo overlay' }
             if ([UI]::Text($window,18) -ne 'Settings') { throw 'Default locale' }
+            if ([UI]::IsWindowVisible([UI]::GetDlgItem($window,1))) { throw "Upload visible in solo" }
             foreach ($id in 18,7,7,6,6,19,19,30,32,22,23,23,24,24,25,25,30,32,18,3,21,4,17,27,27,17,18,5,5,18) {
               $button = [UI]::GetDlgItem($window,$id)
               if (!$button -or ![UI]::IsWindowVisible($button)) { throw "Missing control $id" }
@@ -124,16 +125,21 @@ jobs:
               $test.Refresh()
               $w = $test.MainWindowHandle
               [UI]::SendMessage([UI]::GetDlgItem($w,2),245,0,0) | Out-Null
+              if (![UI]::IsWindowVisible([UI]::GetDlgItem($w,1))) { throw "Missing upload shortcut" }
               $invite = [UI]::Text($w,50)
               if ($invite -notmatch '^[0-9a-f]{32}$' -or ![UI]::IsWindowVisible([UI]::GetDlgItem($w,14))) { throw 'One-click hosting' }
               1..2 | ForEach-Object {
                 "$($_).000 Script [Info]: TeralystEncounter.lua: Starting Teralyst Encounter" | Add-Content -Encoding ascii $file
+                "$($_).100 Script [Info]: EIDOLONMP: Start streaming to layer 0," | Add-Content -Encoding ascii $file
+                "$($_).200 Script [Info]: EndOfMatch.lua: Mission Succeeded" | Add-Content -Encoding ascii $file
                 Start-Sleep -Milliseconds 400
+                if (![UI]::IsWindowVisible([UI]::GetDlgItem($w,1))) { throw 'Shortcut missing after extraction' }
                 if ([UI]::Text($w,50) -ne $invite) { throw 'Code changed' }
               }
               if (![UI]::IsWindowEnabled([UI]::GetDlgItem($w,9))) { throw 'Second run unavailable' }
               [UI]::SendMessage([UI]::GetDlgItem($w,4),245,0,0) | Out-Null
               if (![UI]::IsWindowVisible([UI]::GetDlgItem($w,3))) { throw 'Return to solo' }
+              if ([UI]::IsWindowVisible([UI]::GetDlgItem($w,1))) { throw "Upload visible after leaving" }
               Clear-Content $file
               Start-Sleep -Milliseconds 600
               foreach ($id in 18,22,26,29,29) {
@@ -145,13 +151,13 @@ jobs:
                 Write-Host $test.MainWindowTitle ([UI]::Text($w,29))
               }
               Get-ChildItem | Select-Object Name,Length | Out-Host
-              if (!(Test-Path '.\UpdateFixture.exe.0.8.0-beta.bak')) { throw 'No backup' }
+              if (!(Test-Path '.\UpdateFixture.exe.0.9.0-beta.bak')) { throw 'No backup' }
               if ((Get-FileHash '.\UpdateFixture.exe').Hash -ne (Get-FileHash '.\downloads\Eido Analyser.exe').Hash) { throw 'Replacement mismatch' }
             } finally { if (!$test.HasExited) { $test.CloseMainWindow() | Out-Null } }
           }
   publish:
     needs: smoke
-    if: github.repository == 'julmaster666/eido-analyser-live' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Release Eido Analyser 0.8 beta'
+    if: github.repository == 'julmaster666/eido-analyser-live' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Release Eido Analyser 0.9 beta'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -163,13 +169,13 @@ jobs:
         env:
           GH_REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
-          ASSET: Eido-Analyser-0.8-Windows-x64.zip
-          TAG: v0.8.0-beta
+          ASSET: Eido-Analyser-0.9-Windows-x64.zip
+          TAG: v0.9.0-beta
         run: |
           cd downloads
           sha256sum -c "$ASSET.sha256"
           EXEHASH=$(sha256sum 'Eido Analyser.exe' | cut -d' ' -f1)
-          gh release create "$TAG" "$ASSET" "$ASSET.sha256" --draft --prerelease --target "$GITHUB_SHA" --title "Eido Analyser 0.8 beta" --notes "Windows x64, unsigned portable beta. Automatic solo and overlay, one-click hosting and shared squad timings. EXE-SHA256=$EXEHASH SHA-256: $(cut -d' ' -f1 "$ASSET.sha256")"
+          gh release create "$TAG" "$ASSET" "$ASSET.sha256" --draft --prerelease --target "$GITHUB_SHA" --title "Eido Analyser 0.9 beta" --notes "Windows x64, unsigned portable beta. Host-only shortcut to the website import form. No automatic publication or prompts at the gates. EXE-SHA256=$EXEHASH SHA-256: $(cut -d' ' -f1 "$ASSET.sha256")"
           gh release download "$TAG" --pattern "$ASSET" --dir verify
           cmp "$ASSET" "verify/$ASSET"
           gh release edit "$TAG" --draft=false --prerelease

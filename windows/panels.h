@@ -4,6 +4,7 @@ static H fieldBrush,sourceBox;
 static char opacity[24];
 static char *caption(int id){
  switch(id){
+ case 1:return T("Publier sur le site","Upload run");
  case 2:return T("Créer une session","Create session");
  case 3:return T("Rejoindre","Join session");
  case 4:return joining?T("Annuler","Cancel"):T("Quitter","Leave session");
@@ -82,7 +83,7 @@ static void controls(void){
   place(4,l+16,219,192);place(21,l+224,219,426);
  }else{
   if(!mode){place(2,l+16,155,310);place(3,l+338,155,312);}
-  else if(mode==1){place(0,l+16,140,455);place(14,l+494,136,156);place(4,l+454,213,196);}
+  else if(mode==1){place(1,l+16,213,164);place(0,l+16,140,455);place(14,l+494,136,156);place(4,l+454,213,196);}
   else place(4,l+454,213,196);
   if(hist.count||!compact)place(17,compact?l+465:573,compact?296:603,compact?201:105);
  }
@@ -155,7 +156,7 @@ static void paintPreferences(H dc){
    case READY:statusText=hunting||mode?T("Attends la fin de la chasse et quitte le partage pour installer.","Finish the hunt and leave the shared session to install."):T("SHA-256 vérifié · Installer remplace l'EXE et conserve une sauvegarde.","SHA-256 verified · Install replaces the EXE and keeps a backup.");break;
    case INSTALLED:statusText=T("Installation terminée · Ferme puis relance Eido Analyser.","Installed · Close and reopen Eido Analyser.");break;
    case WRITE_ERROR:statusText=T("Échec · Vérifie les droits du dossier et les fichiers .new et .bak.","Failed · Check folder permissions and existing .new or .bak files.");break;
-   case RESTORE_ERROR:statusText=T("Restauration manuelle requise · Ancien EXE dans .0.8.0-beta.bak","Manual recovery required · Original saved as .0.8.0-beta.bak");break;
+   case RESTORE_ERROR:statusText=T("Restauration manuelle requise · Ancien EXE dans .0.9.0-beta.bak","Manual recovery required · Original saved as .0.9.0-beta.bak");break;
   }
   panelText(dc,42,510,statusText);
   return;
