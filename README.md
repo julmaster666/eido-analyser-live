@@ -1,8 +1,8 @@
 # Eido Analyser
 
-[Download Eido Analyser 0.9 beta · Windows x64](https://github.com/julmaster666/eido-analyser-live/raw/refs/heads/main/downloads/Eido-Analyser-0.9-Windows-x64.zip)
+[Download Eido Analyser 0.9 · Windows x64](https://github.com/julmaster666/eido-analyser-live/releases/tag/v0.9.0-beta) · [Changelog](CHANGELOG.md)
 
-Extract the ZIP and open `Eido Analyser.exe`. Portable, unsigned beta. No administrator rights required.
+Extract the ZIP and open `Eido Analyser.exe`. Portable, unsigned executable. No administrator rights required. The 0.9 executable still displays v0.9.0-beta. It is the same tested build.
 
 - **Automatic solo** starts on launch and follows `%LOCALAPPDATA%\Warframe\EE.log` read-only. No upload.
 - **Create session** immediately generates a session code locally and publishes the latest window of up to 16 runs over HTTPS. Share the same code with all three teammates. Anyone with the code can view the timings. Leaving returns to automatic solo.

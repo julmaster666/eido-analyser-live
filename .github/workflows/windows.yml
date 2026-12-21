@@ -22,6 +22,7 @@ jobs:
           cp "Eido Analyser.exe" first.exe
           make build
           cmp first.exe "Eido Analyser.exe"
+          python3 release_notes.py > changes.md
           python3 windows/update_fixture.py
           cd downloads
           sha256sum -c Eido-Analyser-0.9-Windows-x64.zip.sha256
@@ -33,6 +34,7 @@ jobs:
           name: Eido-Analyser-x64
           path: |
             Eido Analyser.exe
+            changes.md
             UpdateFixture.exe
             downloads/Eido Analyser.exe
             downloads/*.zip.sha256
@@ -175,7 +177,8 @@ jobs:
           cd downloads
           sha256sum -c "$ASSET.sha256"
           EXEHASH=$(sha256sum 'Eido Analyser.exe' | cut -d' ' -f1)
-          gh release create "$TAG" "$ASSET" "$ASSET.sha256" --draft --prerelease --target "$GITHUB_SHA" --title "Eido Analyser 0.9 beta" --notes "Windows x64, unsigned portable beta. Host-only shortcut to the website import form. No automatic publication or prompts at the gates. EXE-SHA256=$EXEHASH SHA-256: $(cut -d' ' -f1 "$ASSET.sha256")"
+          printf '\nWindows x64 · Portable · Unsigned\n\nEXE-SHA256=%s\n\nZIP SHA-256 %s\n' "$EXEHASH" "$(cut -d' ' -f1 "$ASSET.sha256")" >> ../changes.md
+          gh release create "$TAG" "$ASSET" "$ASSET.sha256" --draft --prerelease --target "$GITHUB_SHA" --title "Eido Analyser 0.9" --notes-file ../changes.md
           gh release download "$TAG" --pattern "$ASSET" --dir verify
           cmp "$ASSET" "verify/$ASSET"
           gh release edit "$TAG" --draft=false --prerelease

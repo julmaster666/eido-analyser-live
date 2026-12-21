@@ -1,0 +1,19 @@
+# Changelog
+
+## 0.9
+
+- Hosts can open the website import form with **Upload run**. Choose the log and confirm publication on the website.
+- No upload prompts at the gates. The same squad code stays active between tricaps.
+- Nothing new on the overlay. Live timing sharing stays separate from publishing a run.
+
+## 0.8
+
+- Solo tracking starts automatically. The overlay appears during hunts and hides after extraction.
+- One click creates a session. Share one code with up to three teammates.
+- Leaving a shared session returns you to solo tracking.
+
+## 0.7
+
+- Water, limb breaks and capshot now appear together for the current Eidolon.
+- Preview the overlay in Settings before launching Warframe.
+- See the log path, connection and shared data under **Privacy & Security**.
