@@ -14,7 +14,7 @@ static int tray(D op){
 #define USERKEY ((H)(I)-2147483647)
 #define PREFKEY "Software\\EidoAnalyser"
 static void prefs(int save){
- D v[12]={1,english,theme,site,alpha,locked,showClock,autoNight,toTray,diagnostics+2*autoCheck+4*!autoHud,0,0};
+ D v[12]={1,english,theme,1,alpha,locked,showClock,autoNight,toTray,diagnostics+2*autoCheck+4*!autoHud+8*saveRuns,0,0};
  D len=sizeof v;
  if(save){
   int r[4]={0};GetWindowRect(hud,r);v[10]=r[0];v[11]=r[1];
@@ -25,8 +25,8 @@ static void prefs(int save){
    RegCloseKey(key);
   }
  }else if(!RegGetValueA(USERKEY,PREFKEY,"Options",8,NULL,v,&len)&&len==sizeof v&&v[0]==1){
-  english=!!v[1];theme=v[2]%5;site=!!v[3];alpha=v[4]==153||v[4]==204?v[4]:255;
-  locked=!!v[5];showClock=!!v[6];autoNight=!!v[7];toTray=!!v[8];diagnostics=v[9]&1;autoCheck=(v[9]>>1)&1;autoHud=!(v[9]&4);
+  english=!!v[1];theme=v[2]%5;alpha=v[4]==153||v[4]==204?v[4]:255;
+  locked=!!v[5];showClock=!!v[6];autoNight=!!v[7];toTray=!!v[8];diagnostics=v[9]&1;autoCheck=(v[9]>>1)&1;autoHud=!(v[9]&4);saveRuns=!!(v[9]&8);
   int x=v[10],y=v[11];
   if(x>=-64000&&x<=64000&&y>=-64000&&y<=64000){
    int r[]={x,y,x+16,y+16};
@@ -45,19 +45,22 @@ static int update,finished;
 static char latest[32],digest[65];
 static unsigned char imageData[2097152];
 static D imageSize;
+static D lastHttp,remoteError;
+static int fromMain;
 static D getRemote(W*server,W*url,void*dest,D cap){
- H h=WinHttpOpen(L("EidoAnalyser/0.9"),1,NULL,NULL,0),c=NULL,q=NULL;
+ H h=WinHttpOpen(L("EidoAnalyser/0.10"),4,NULL,NULL,0),c=NULL,q=NULL;
  D disable=3,n=0,total=0,statusCode=0,len=4,got=0;
  U deadline=GetTickCount64()+30000;
  if(h&&WinHttpSetTimeouts(h,4000,4000,4000,5000))c=WinHttpConnect(h,server,443,0);
- if(c)q=WinHttpOpenRequest(c,L("GET"),url,NULL,NULL,NULL,0x80800000);
- if(q&&WinHttpSetOption(q,63,&disable,4)&&WinHttpSendRequest(q,NULL,0,NULL,0,0,0)&&WinHttpReceiveResponse(q,NULL)
+ if(c)q=WinHttpOpenRequest(c,L("GET"),url,NULL,NULL,NULL,0x00800000);
+ if(q&&WinHttpSetOption(q,63,&disable,4)&&WinHttpSendRequest(q,L("Cache-Control: no-cache\r\n"),(D)-1,NULL,0,0,0)&&WinHttpReceiveResponse(q,NULL)
     &&WinHttpQueryHeaders(q,19|0x20000000,NULL,&statusCode,&len,NULL)&&statusCode==200){
   while(total<cap&&GetTickCount64()<deadline&&WinHttpReadData(q,(char*)dest+total,cap-total,&n)){
    if(!n){got=total;break;}
    total+=n;
   }
  }
+ lastHttp=statusCode;remoteError=got?0:GetLastError();
  if(q)WinHttpCloseHandle(q);
  if(c)WinHttpCloseHandle(c);
  if(h)WinHttpCloseHandle(h);
@@ -77,13 +80,19 @@ static D updateWorker(H download){
  static char response[131072];
  int result=UNAVAILABLE;
  if(!download){
-  D n=getRemote(L("api.github.com"),L("/repos/julmaster666/eido-analyser-live/releases?per_page=1"),response,sizeof response-1);
+  fromMain=1;
+  D n=getRemote(L("raw.githubusercontent.com"),L("/julmaster666/eido-analyser-live/refs/heads/main/downloads/version.json"),response,sizeof response-1);
   response[n]=0;
   int cmp=releaseInfo(response,latest,digest);
+  if(cmp==-2||(cmp==1&&!digest[0])){
+   fromMain=0;
+   n=getRemote(L("api.github.com"),L("/repos/julmaster666/eido-analyser-live/releases/latest"),response,sizeof response-1);
+   response[n]=0;cmp=releaseInfo(response,latest,digest);
+  }
   result=cmp==1?NEWER:cmp==0?CURRENT:cmp==-1?OLDER:UNAVAILABLE;
  }else if(compareTag(latest)==1&&digest[0]){
   W url[192];char ascii[192];
-  int n=sprintf(ascii,"/julmaster666/eido-analyser-live/refs/tags/%s/downloads/EidoAnalyser.exe",latest);
+  int n=fromMain?sprintf(ascii,"/julmaster666/eido-analyser-live/refs/heads/main/downloads/EidoAnalyser.exe"):sprintf(ascii,"/julmaster666/eido-analyser-live/refs/tags/%s/downloads/EidoAnalyser.exe",latest);
   for(int i=0;i<=n;i++)url[i]=(W)ascii[i];
   imageSize=getRemote(L("raw.githubusercontent.com"),url,imageData,sizeof imageData);
   result=verified()?READY:FAILED;
@@ -106,7 +115,7 @@ static int installUpdate(void){
  if(!n||n>=1024||exe[1]!=':'||!verified()||compareTag(latest)!=1)return WRITE_ERROR;
  memcpy(tmp,exe,n*2);memcpy(backup,exe,n*2);
  memcpy(tmp+n,L(".new"),sizeof(L".new"));
- memcpy(backup+n,L(".0.9.0-beta.bak"),sizeof(L".0.9.0-beta.bak"));
+ memcpy(backup+n,L(".0.10.0.bak"),sizeof(L".0.10.0.bak"));
  H f=CreateFileW(tmp,0x40000000,0,NULL,1,128,NULL);
  if(f==(H)-1)return WRITE_ERROR;
  int ok=WriteFile(f,imageData,imageSize,&written,NULL)&&written==imageSize&&FlushFileBuffers(f);

@@ -2,8 +2,8 @@
 #include "../timing.h"
 #include "tail.h"
 #include "net.h"
-static H win,hud,inst,box,buttons[35],font,big,mono;
-static int local,english=1,site,theme,shown,autoHud=1,hunting,alpha=255,locked,view=-1,lastSeen,netok;
+static H win,hud,inst,box,buttons[38],font,big,mono;
+static int local,english=1,placing,saveRuns,theme,shown,autoHud=1,hunting,alpha=255,locked,view=-1,lastSeen,netok;
 static int state,rtt,pendingSummary;
 static char info[200];
 #define T(a,b) (english?(b):(a))
@@ -47,15 +47,16 @@ static H tiny,medium;
 static U copied;
 static int copiedId,compact=1,joining,canRead,showClock=1;
 #include "desktop.h"
+#include "archive.h"
 #include "overlay.h"
 #include "chrome.h"
 #include "panels.h"
 typedef struct {D type,id,item,action,flags;H child,dc;int r[4];U data;} DrawItem;
 static void button(DrawItem*b){
  int i=b->id,w=b->r[2],h=b->r[3],down=b->flags&1,disabled=b->flags&4;
- int active=(i==5&&autoHud)||(i==13&&locked)||(i==19&&showClock)||(i==23&&autoNight)||(i==24&&toTray)||(i==25&&diagnostics);
+ int active=(i==8&&placing)||(i==37&&saveRuns)||(i==5&&autoHud)||(i==13&&locked)||(i==19&&showClock)||(i==23&&autoNight)||(i==24&&toTray)||(i==25&&diagnostics);
  active|=(preferences&&((i==32&&!advanced&&!privacy)||(i==22&&advanced)||(i==30&&privacy)));
- if(i>=33){
+ if(i==33||i==34){
   rect(b->dc,0,0,w,h,mix(SURFACE,i==34?0x405bee:OK,amount[i]));
   symbol(b->dc,i,w/2,h/2,WHITE);return;
  }
@@ -108,7 +109,7 @@ static void paint(H w,H dc){
    label(dc,35,y+9,font,WHITE,name(j));label(dc,35,y+37,tiny,DIM,b->spawn?result(b->result):"--");
    label(dc,178,y+8,mono,GOLD,fmt(water(b)));
    for(int k=1;k<(j?6:4);k++){int x=limb(b,k);label(dc,271+(k-1)*87,y+8,mono,x==NONE?DIM:x<=100?OK:GOLD,fmt(x));}
-   label(dc,735,y+8,mono,WHITE,fmt(cap(b,j,site)));
+   label(dc,735,y+8,mono,WHITE,fmt(cap(b,j,1)));
    int last=b->points[j?5:3];
    sprintf(s,"%s  %s",T("Dernier limb","Last limb time"),fmt(last?last-r->start:NONE));label(dc,178,y+37,tiny,DIM,s);
    if(j&&b->shrine){
@@ -184,15 +185,19 @@ static void tick(void){
  Run*latestRun=hist.count?hist.runs+hist.count-1:NULL;
  I age=bootUTC?(I)(utc/10000)-11644473600000LL-bootUTC-current:0;
  hunting=latestRun&&!latestRun->exit&&(mode==2||(local&&fileState==1&&age>=-3000&&age<3000000));
- if(shown!=(autoHud&&hunting)){
-  shown=autoHud&&hunting;
+ if(placing&&(hunting||!preferences||advanced||privacy)){
+  placing=0;SetWindowLongPtrA(hud,-20,0x08080088|(locked?32:0));prefs(1);controls();redraw();
+ }
+ archiveTick();
+ if(shown!=(placing||(autoHud&&hunting))){
+  shown=placing||(autoHud&&hunting);
   if(shown)renderHud();
   ShowWindow(hud,shown?4:0);
  }
  if(hunting!=wasHunting){
   if(mode==1&&!hunting&&fileState==1&&latestRun&&!latestRun->exit)snapshot();
   dirty=1;
-  if(preferences&&advanced)controls();
+  if(preferences)controls();
   if(!preferences){SetWindowTextA(buttons[18],caption(18));InvalidateRect(buttons[18],NULL,0);}
  }
  if(current!=lastRun){
@@ -235,11 +240,6 @@ static void copyCode(void){
  if(mem)GlobalFree(mem);
 }
 static void action(int id){
- if(id==1){
-  if(mode==1&&!preferences&&!joining&&ShellExecuteW(win,L("open"),L("https://eido-analyser.onrender.com/#homePost"),NULL,NULL,1)<=32)
-   MessageBoxA(win,"https://eido-analyser.onrender.com/#homePost","Eido Analyser",64);
-  return;
- }
  if(id==34){SendMessageA(win,16,0,0);return;}
  if(id==33){ShowWindow(win,6);return;}
  if(id==31&&preferences&&privacy){
@@ -296,17 +296,30 @@ static void action(int id){
  }else if(id==5){autoHud=!autoHud;prefs(1);}
  else if(id==6)english=!english;
  else if(id==7)theme=(theme+1)%5;
- else if(id==8)site=!site;
+ else if(id==8&&preferences&&!hunting){
+  placing=!placing;
+  SetWindowLongPtrA(hud,-20,0x08080088|((locked&&!placing)?32:0));
+  prefs(1);
+ }
  else if(id==9&&hist.count){if(view<0)view=hist.count-1;if(view>0)view--;}
  else if(id==10&&view>=0){if(++view>=hist.count-1)view=-1;}
  else if(id==11)view=-1;
  else if(id==12)alpha=alpha==255?204:alpha==204?153:255;
- else if(id==13){locked=!locked;SetWindowLongPtrA(hud,-20,0x08080088|(locked?32:0));}
+ else if(id==13&&!placing){locked=!locked;SetWindowLongPtrA(hud,-20,0x08080088|(locked?32:0));}
  else if(id==14&&mode==1)copyCode();
  else if(id==16&&mode){enter();generation++;status=latency=0;leave();SetEvent(wake);}
  else if(id==17){compact=!compact;sizeWindow();}
  else if(id==19)showClock=!showClock;
- else if(id==20)SetWindowPos(hud,NULL,40,40,0,0,5);
+ else if(id==20){
+  SetWindowPos(hud,NULL,40,40,0,0,5);
+  if(!hunting&&!placing){placing=1;SetWindowLongPtrA(hud,-20,0x08080088);}
+ }
+ else if(id==35&&preferences&&advanced)pickFolder();
+ else if(id==36&&preferences&&advanced)openFolder();
+ else if(id==37&&preferences&&advanced){
+  if(!folder[0])pickFolder();
+  else{saveRuns=!saveRuns;archiveResult=0;saveFolder();}
+ }
  else if(id==22||id==30||id==32){advanced=id==22;privacy=id==30;}
  else if(id==23)autoNight=!autoNight;
  else if(id==24)toTray=!toTray;
@@ -333,10 +346,10 @@ static I proc(H w,D msg,U wp,I lp){
  if((msg==0x133||msg==0x138)&&((H)lp==box||(H)lp==sourceBox)){
   SetTextColor((H)wp,WHITE);SetBkColor((H)wp,0x1d1410);return (I)fieldBrush;
  }
- if(msg==43&&wp>0&&wp<=34&&lp&&((DrawItem*)lp)->id==wp){button((DrawItem*)lp);return 1;}
+ if(msg==43&&wp>0&&wp<=37&&lp&&((DrawItem*)lp)->id==wp){button((DrawItem*)lp);return 1;}
  if(msg==20)return 1;
- if(w==hud&&msg==132)return locked?-1:2;
- if(msg==16){if(w==win){if(hidden)tray(2);ExitProcess(0);}else{shown=autoHud=0;ShowWindow(w,0);prefs(1);controls();}return 0;}
+ if(w==hud&&msg==132)return locked&&!placing?-1:2;
+ if(msg==16){if(w==win){if(hidden)tray(2);ExitProcess(0);}else if(placing){action(8);}else{shown=autoHud=0;ShowWindow(w,0);prefs(1);controls();}return 0;}
  if(w==win&&msg==132){
   int bounds[4];if(GetWindowRect(win,bounds)){
    int y=(short)(lp>>16)-bounds[1],x=(short)lp-bounds[0];
@@ -351,7 +364,7 @@ static I proc(H w,D msg,U wp,I lp){
   }else if(wp==1)tick();
   return 0;
  }
- if(w==win&&msg==273&&wp>0&&wp<=34&&lp&&(H)lp==buttons[wp]){action((int)wp);return 0;}
+ if(w==win&&msg==273&&wp>0&&wp<=37&&lp&&(H)lp==buttons[wp]){action((int)wp);return 0;}
  return DefWindowProcA(w,msg,wp,lp);
 }
 static void btn(int id,int x,int y,int width){
@@ -377,7 +390,7 @@ void start(void){
  wake=CreateEventA(NULL,0,0,NULL);
  H thread=wake?CreateThread(NULL,0,worker,NULL,0,NULL):NULL;
  if(thread){netok=1;CloseHandle(thread);}
- for(int i=1;i<=34;i++)btn(i,0,0,10);
+ for(int i=1;i<=37;i++)btn(i,0,0,10);
  D dark=1;DwmSetWindowAttribute(win,20,&dark,sizeof dark);
  fieldBrush=CreateSolidBrush(0x1d1410);
  sourceBox=CreateWindowExA(0,"EDIT","",0x40010880,0,0,10,30,win,(H)51,inst,NULL);
@@ -385,8 +398,9 @@ void start(void){
  box=CreateWindowExA(0,"EDIT","",0x40010080,0,0,10,30,win,(H)50,inst,NULL);
  SendMessageA(box,48,(U)mono,1);SendMessageA(box,197,120,0);
  if(!box||!sourceBox||!fieldBrush)ExitProcess(6);
- prefs(0);if(autoCheck)checkNow(0);canRead=prepare();local=canRead;if(canRead)SetWindowTextW(sourceBox,path);else SetWindowTextA(sourceBox,"%LOCALAPPDATA%\\Warframe\\EE.log");controls();tick();ShowWindow(win,1);SetTimer(win,1,125,NULL);
+ CoInitializeEx(NULL,2);prefs(0);loadFolder();if(autoCheck)checkNow(0);canRead=prepare();local=canRead;if(canRead)SetWindowTextW(sourceBox,path);else SetWindowTextA(sourceBox,"%LOCALAPPDATA%\\Warframe\\EE.log");controls();tick();ShowWindow(win,1);SetTimer(win,1,125,NULL);
  U message[12];while(GetMessageA(message,NULL,0,0)>0){
+  if((D)message[1]==256&&message[2]==27&&placing){action(8);continue;}
   if((D)message[1]==256&&message[2]==27&&(joining||preferences)){action(preferences?18:4);continue;}
   if((D)message[1]==256&&message[2]==13&&GetFocus()==box&&joining){action(21);continue;}
   if(!IsDialogMessageA(win,message)){TranslateMessage(message);DispatchMessageA(message);}

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.10
+
+- Drag a sample overlay on your desktop before launching Warframe.
+- Capshot timings now match the website automatically.
+- Choose a local folder for optional CSV backups of solo and host runs.
+- Clearer French settings. The disclaimer stays in Privacy & Security.
+- Removed the host upload shortcut. Live sharing still works.
+- Update checks have a fallback and show error codes when the connection fails.
+
 ## 0.9
 
 - Hosts can open the website import form with **Upload run**. Choose the log and confirm publication on the website.

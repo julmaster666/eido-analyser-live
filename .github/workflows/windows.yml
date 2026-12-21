@@ -25,8 +25,8 @@ jobs:
           python3 release_notes.py > changes.md
           python3 windows/update_fixture.py
           cd downloads
-          sha256sum -c Eido-Analyser-0.9-Windows-x64.zip.sha256
-          unzip -q Eido-Analyser-0.9-Windows-x64.zip
+          sha256sum -c Eido-Analyser-0.10-Windows-x64.zip.sha256
+          unzip -q Eido-Analyser-0.10-Windows-x64.zip
           sha256sum -c SHA256SUMS
           cmp EidoAnalyser.exe "Eido Analyser.exe"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -38,7 +38,7 @@ jobs:
             UpdateFixture.exe
             downloads/Eido Analyser.exe
             downloads/*.zip.sha256
-            downloads/Eido-Analyser-0.9-Windows-x64.zip
+            downloads/Eido-Analyser-0.10-Windows-x64.zip
   smoke:
     needs: build
     strategy:
@@ -109,6 +109,12 @@ jobs:
             }
             [UI]::SendMessage([UI]::GetDlgItem($window,18),245,0,0) | Out-Null
             [UI]::SendMessage([UI]::GetDlgItem($window,17),245,0,0) | Out-Null
+            if ('${{ matrix.folder }}' -eq 'downloads') {
+              foreach ($id in 18,22,26) { [UI]::SendMessage([UI]::GetDlgItem($window,$id),245,0,0) | Out-Null }
+              1..60 | ForEach-Object { if ([UI]::Text($window,26) -eq 'Checking...') { Start-Sleep -Milliseconds 250 } }
+              Write-Host "Live GitHub result: $([UI]::Text($window,26))"
+              [UI]::SendMessage([UI]::GetDlgItem($window,18),245,0,0) | Out-Null
+            }
             Move-Item $file "$file.old"
             Start-Sleep -Milliseconds 400
             "1.000 Script [Info]: TeralystEncounter.lua: Starting Teralyst Encounter" | Set-Content -Encoding ascii $file
@@ -120,24 +126,36 @@ jobs:
           }
           if ('${{ matrix.folder }}' -eq '.') {
             Clear-Content $file
+            $folder = Join-Path $env:RUNNER_TEMP 'test-runs'
+            New-Item -Type Directory -Force $folder | Out-Null
+            $options[36] = 8
+            Set-ItemProperty 'HKCU:\Software\EidoAnalyser' Options $options
+            New-ItemProperty 'HKCU:\Software\EidoAnalyser' Archive -PropertyType Binary -Value ([Text.Encoding]::Unicode.GetBytes($folder + [char]0)) -Force | Out-Null
             $test = Start-Process '.\UpdateFixture.exe' -PassThru
             try {
               if (!$test.WaitForInputIdle(10000)) { throw 'Fixture timeout' }
               Start-Sleep -Seconds 1
               $test.Refresh()
               $w = $test.MainWindowHandle
+              foreach ($id in 18,13,8,8,13,18) {
+                [UI]::SendMessage([UI]::GetDlgItem($w,$id),245,0,0) | Out-Null
+                if ($id -eq 8 -and [UI]::IsWindowVisible([UI]::FindWindow('EidoLive','Eido Overlay')) -ne ([UI]::Text($w,8) -eq 'Save position')) { throw 'Desktop placement' }
+              }
               [UI]::SendMessage([UI]::GetDlgItem($w,2),245,0,0) | Out-Null
-              if (![UI]::IsWindowVisible([UI]::GetDlgItem($w,1))) { throw "Missing upload shortcut" }
+              if ([UI]::IsWindowVisible([UI]::GetDlgItem($w,1))) { throw "Unexpected upload" }
               $invite = [UI]::Text($w,50)
               if ($invite -notmatch '^[0-9a-f]{32}$' -or ![UI]::IsWindowVisible([UI]::GetDlgItem($w,14))) { throw 'One-click hosting' }
               1..2 | ForEach-Object {
                 "$($_).000 Script [Info]: TeralystEncounter.lua: Starting Teralyst Encounter" | Add-Content -Encoding ascii $file
+                "$($_).010 Script [Info]: TeralystEncounter.lua: Teralyst spawned" | Add-Content -Encoding ascii $file
+                Start-Sleep -Milliseconds 400
                 "$($_).100 Script [Info]: EIDOLONMP: Start streaming to layer 0," | Add-Content -Encoding ascii $file
                 "$($_).200 Script [Info]: EndOfMatch.lua: Mission Succeeded" | Add-Content -Encoding ascii $file
                 Start-Sleep -Milliseconds 400
-                if (![UI]::IsWindowVisible([UI]::GetDlgItem($w,1))) { throw 'Shortcut missing after extraction' }
+                if ([UI]::IsWindowVisible([UI]::GetDlgItem($w,1))) { throw 'Unexpected upload after extraction' }
                 if ([UI]::Text($w,50) -ne $invite) { throw 'Code changed' }
               }
+              if (@(Get-ChildItem $folder -Filter '*.csv').Count -ne 2) { throw 'CSV archives missing' }
               if (![UI]::IsWindowEnabled([UI]::GetDlgItem($w,9))) { throw 'Second run unavailable' }
               [UI]::SendMessage([UI]::GetDlgItem($w,4),245,0,0) | Out-Null
               if (![UI]::IsWindowVisible([UI]::GetDlgItem($w,3))) { throw 'Return to solo' }
@@ -153,7 +171,7 @@ jobs:
                 Write-Host $test.MainWindowTitle ([UI]::Text($w,29))
               }
               Get-ChildItem | Select-Object Name,Length | Out-Host
-              if (!(Test-Path '.\UpdateFixture.exe.0.9.0-beta.bak')) { throw 'No backup' }
+              if (!(Test-Path '.\UpdateFixture.exe.0.10.0.bak')) { throw 'No backup' }
               if ((Get-FileHash '.\UpdateFixture.exe').Hash -ne (Get-FileHash '.\downloads\Eido Analyser.exe').Hash) { throw 'Replacement mismatch' }
             } finally { if (!$test.HasExited) { $test.CloseMainWindow() | Out-Null } }
           }

@@ -4,11 +4,10 @@ static H fieldBrush,sourceBox;
 static char opacity[24];
 static char *caption(int id){
  switch(id){
- case 1:return T("Publier sur le site","Upload run");
  case 2:return T("Créer une session","Create session");
  case 3:return T("Rejoindre","Join session");
  case 4:return joining?T("Annuler","Cancel"):T("Quitter","Leave session");
- case 5:return autoHud?T("Overlay auto · Oui","Auto overlay · On"):T("Overlay auto · Non","Auto overlay · Off");
+ case 5:return autoHud?T("Affichage auto · Oui","Auto overlay · On"):T("Affichage auto · Non","Auto overlay · Off");
  case 6:return english?"English":"Français";
  case 7:return theme==1?T("Aurore","Aurora"):theme==2?T("Crépuscule","Dusk"):theme==3?"Orokin":theme==4?T("Ambre","Amber"):"Cetus";
  case 22:return "Options";
@@ -22,21 +21,24 @@ static char *caption(int id){
  case 25:return diagnostics?T("Activé","On"):T("Désactivé","Off");
  case 28:return autoCheck?T("Au démarrage · Oui","On startup · On"):T("Au démarrage · Non","On startup · Off");
  case 29:return update==READY||update==WRITE_ERROR?T("Installer","Install"):T("Télécharger","Download");
- case 26:return T("Vérifier les mises à jour","Check for updates");
+ case 26:if(update==CHECKING)return T("Recherche...","Checking...");if(update==CURRENT)return T("À jour","Up to date");return T("Vérifier les mises à jour","Check for updates");
  case 27:return summary?T("Voir les runs","Show runs"):T("Bilan de nuit","Night summary");
- case 8:return site?"48.099 s":"48.109 s";
+ case 8:return placing?T("Valider la position","Save position"):T("Placer sur l'écran","Place on screen");
+ case 35:return T("Choisir le dossier","Choose folder");
+ case 36:return T("Ouvrir le dossier","Open folder");
+ case 37:return saveRuns?T("Sauvegarde activée","Saving on"):T("Sauvegarde désactivée","Saving off");
  case 9:return "<";
  case 10:return ">";
  case 11:return T("Dernier","Latest");
  case 12:sprintf(opacity,"%d %%",(alpha*100+127)/255);return opacity;
- case 13:return locked?T("Verrouillée","Locked"):T("Déplaçable","Movable");
+ case 13:return locked?T("Verrouillée","Locked"):T("Libre","Movable");
  case 14:return copiedId==14?T("Copié !","Copied!"):T("Copier le code","Copy code");
  case 15:return T("Coller","Paste code");
  case 16:return T("Reconnecter","Reconnect");
  case 17:return compact?T("Statistiques","Statistics"):T("Réduire","Collapse");
  case 18:return preferences?T("Terminé","Done"):available()&&!mode&&!hunting?T("Mise à jour","Update"):T("Réglages","Settings");
  case 19:return showClock?T("Activé","On"):T("Désactivé","Off");
- case 20:return T("Replacer","Reset position");
+ case 20:return T("Réinitialiser la position","Reset position");
  case 21:return T("Confirmer","Confirm");
  default:return "";
  }
@@ -53,6 +55,7 @@ static void controls(void){
  for(int i=1;i<=32;i++)ShowWindow(buttons[i],0);
  int width=preferences||compact?738:912;
  for(int i=33;i<=34;i++)SetWindowPos(buttons[i],NULL,width-44*(35-i),0,44,35,0x54);
+ for(int i=35;i<=37;i++)ShowWindow(buttons[i],0);
  ShowWindow(box,0);ShowWindow(sourceBox,0);
  if(preferences){
   place(32,26,22,115);place(22,149,22,116);place(30,273,22,249);place(18,568,22,126);
@@ -62,6 +65,8 @@ static void controls(void){
   }
   if(advanced){
    place(23,42,150,194);place(24,264,150,194);place(25,486,150,194);
+   place(37,42,270,194);place(35,264,270,194);place(36,486,270,194);
+   EnableWindow(buttons[36],folder[0]!=0);
    place(26,42,451,231);place(28,281,451,203);
    EnableWindow(buttons[26],update!=CHECKING&&update!=FETCHING&&update!=INSTALLED&&update!=RESTORE_ERROR);
    if(available()&&digest[0]){
@@ -72,6 +77,7 @@ static void controls(void){
   }
   place(6,42,150,194);place(7,264,150,194);place(8,486,150,194);
   place(19,42,262,194);place(12,264,262,194);place(13,486,262,194);
+  EnableWindow(buttons[8],!hunting);EnableWindow(buttons[13],!placing);
   place(20,486,320,194);place(5,42,320,194);
   if(mode)place(16,264,320,194);
 
@@ -83,7 +89,7 @@ static void controls(void){
   place(4,l+16,219,192);place(21,l+224,219,426);
  }else{
   if(!mode){place(2,l+16,155,310);place(3,l+338,155,312);}
-  else if(mode==1){place(1,l+16,213,164);place(0,l+16,140,455);place(14,l+494,136,156);place(4,l+454,213,196);}
+  else if(mode==1){place(0,l+16,140,455);place(14,l+494,136,156);place(4,l+454,213,196);}
   else place(4,l+454,213,196);
   if(hist.count||!compact)place(17,compact?l+465:573,compact?296:603,compact?201:105);
  }
@@ -118,7 +124,7 @@ static void paintPreferences(H dc){
   panelText(dc,42,321,T("Relais HTTPS · eido-analyser.onrender.com · Adresse IP visible du serveur.","HTTPS relay · eido-analyser.onrender.com · Server sees your IP address."));
   panelText(dc,42,344,T("Aucun accès à la mémoire du jeu. Aucune automatisation.","No game memory access or gameplay automation."));
   roundBox(dc,26,379,670,174,SURFACE,EDGE);
-  panelText(dc,42,391,T("Préférences dans le registre Windows · Diagnostics facultatifs en mémoire.","Windows registry preferences · Optional in-memory diagnostics."));
+  panelText(dc,42,391,T("Réglages dans Windows · CSV facultatifs dans le dossier choisi · Connexions en mémoire.","Local settings · Optional CSV files in the chosen folder · Connection history in memory."));
   panelText(dc,42,414,autoCheck?T("GitHub au démarrage et sur demande · Aucun journal transmis.","GitHub on startup and on request · No game logs sent."):T("GitHub sur demande uniquement · Aucun journal transmis.","GitHub only on request · No game logs sent."));
   panelText(dc,42,437,T("Installation manuelle · EXE non signé · SHA-256 vérifié avant remplacement.","Manual install · Unsigned EXE · SHA-256 checked before replacement."));
   panelText(dc,42,460,T("Outil indépendant, non approuvé par Digital Extremes. Utilisation à tes risques.","Unofficial tool. Not endorsed by Digital Extremes. Use at your own risk."));
@@ -127,55 +133,63 @@ static void paintPreferences(H dc){
  panelText(dc,29,66,persistError?T("Échec de sauvegarde","Save failed"):T("Préférences enregistrées localement","Preferences saved locally"));
  if(advanced){
   roundBox(dc,26,91,670,117,SURFACE,EDGE);
-  panelText(dc,42,115,T("Bilan à l'aube","Summary at dawn"));
-  panelText(dc,264,115,T("Réduire près de l'horloge","Minimize to tray"));
-  panelText(dc,486,115,T("Journal local","Local diagnostics"));
+  panelText(dc,42,115,T("Afficher le bilan en fin de nuit","End-of-night summary"));
+  panelText(dc,264,115,T("Réduire en zone de notification","Minimize to tray"));
+  panelText(dc,486,115,T("Historique de connexion","Connection history"));
   roundBox(dc,26,218,670,166,SURFACE,EDGE);
-  label(dc,42,235,medium,WHITE,T("Connexion","Connection"));
-  panelText(dc,42,271,T("Reconnexion automatique · Le dernier état reste visible pendant la coupure.","Auto reconnect · Last timings stay visible while offline."));
-  panelText(dc,42,299,T("8 événements en mémoire · Effacés à la fermeture ou à la désactivation.","8 events in memory · Cleared on exit or when disabled."));
-  int x=42;
-  for(int i=7;i>=0;i--){
-   D e=(events>>(i*4))&15;if(!e)continue;
-   label(dc,x,336,tiny,e==1?OK:GOLD,e==1?"Online":e==2?"Offline":e==3?"Retry":"Stop");x+=78;
+  label(dc,42,225,font,WHITE,T("Sauvegarde des runs · Solo et hôte","Run backups · Solo and host"));
+  panelText(dc,42,246,T("Un CSV par extraction · Timings et résultats uniquement.","One CSV per extraction · Timings and results only."));
+  if(folder[0]){
+   int r[]={42,317,680,341};SelectObject(dc,tiny);SetTextColor(dc,DIM);
+   DrawTextW(dc,folder,-1,r,32|0x800|0x4000);
   }
+  if(archiveResult)panelText(dc,42,350,archiveResult<0?T("Dossier inaccessible ou chemin trop long.","Folder unavailable or path too long."):T("Run enregistrée dans le dossier choisi.","Run saved in the selected folder."));
+  else if(diagnostics){
+   int x=42;
+   for(int i=7;i>=0;i--){
+    D e=(events>>(i*4))&15;if(!e)continue;
+    label(dc,x,349,tiny,e==1?OK:GOLD,e==1?T("En ligne","Online"):e==2?T("Hors ligne","Offline"):e==3?T("Essai","Retry"):T("Arrêt","Stop"));x+=78;
+   }
+  }else panelText(dc,42,349,T("Historique de connexion temporaire, effacé à la fermeture.","Connection history is cleared on exit."));
   roundBox(dc,26,397,670,160,SURFACE,EDGE);
   label(dc,42,414,font,WHITE,T("Installée · " VERSION,"Installed · " VERSION));
   char lineText[96];
   sprintf(lineText,"GitHub   %s",update==CHECKING||update==UNAVAILABLE||update==IDLE?"--":latest);
   label(dc,350,414,font,available()?GOLD:WHITE,lineText);
-  char*statusText=T("Recherche manuelle ou au démarrage sur GitHub.","Check GitHub manually or on startup.");
+  char*statusText=T("Vérifie si une nouvelle version est disponible sur GitHub.","Check GitHub manually or on startup.");
   switch(update){
    case CHECKING:statusText=T("Recherche sur GitHub...","Checking GitHub...");break;
    case CURRENT:statusText=T("À jour","Up to date");break;
    case OLDER:statusText=T("Version installée plus récente.","Installed version is newer.");break;
    case NEWER:statusText=digest[0]?T("Nouvelle version disponible","New version available"):T("Empreinte absente · Téléchargement bloqué","Missing checksum · Download blocked");break;
-   case UNAVAILABLE:statusText=T("Version GitHub indisponible · Réessaie plus tard.","GitHub version unavailable · Try again later.");break;
+   case UNAVAILABLE:
+    sprintf(lineText,"%s  ·  %s %u",T("Échec de la vérification","Check failed"),lastHttp?"HTTP":"WinHTTP",lastHttp?lastHttp:remoteError);
+    statusText=lineText;break;
    case FETCHING:statusText=T("Téléchargement et vérification SHA-256...","Downloading and verifying SHA-256...");break;
    case FAILED:statusText=T("Échec du téléchargement ou du SHA-256 · Installation bloquée.","Download or checksum failed · Installation blocked.");break;
    case READY:statusText=hunting||mode?T("Attends la fin de la chasse et quitte le partage pour installer.","Finish the hunt and leave the shared session to install."):T("SHA-256 vérifié · Installer remplace l'EXE et conserve une sauvegarde.","SHA-256 verified · Install replaces the EXE and keeps a backup.");break;
    case INSTALLED:statusText=T("Installation terminée · Ferme puis relance Eido Analyser.","Installed · Close and reopen Eido Analyser.");break;
    case WRITE_ERROR:statusText=T("Échec · Vérifie les droits du dossier et les fichiers .new et .bak.","Failed · Check folder permissions and existing .new or .bak files.");break;
-   case RESTORE_ERROR:statusText=T("Restauration manuelle requise · Ancien EXE dans .0.9.0-beta.bak","Manual recovery required · Original saved as .0.9.0-beta.bak");break;
+   case RESTORE_ERROR:statusText=T("Restauration manuelle requise · Ancien EXE dans .0.10.0.bak","Manual recovery required · Original saved as .0.10.0.bak");break;
   }
   panelText(dc,42,510,statusText);
   return;
  }
  roundBox(dc,26,91,670,117,SURFACE,EDGE);
  panelText(dc,42,115,T("Langue","Language"));panelText(dc,264,115,T("Thème","Theme"));
- panelText(dc,486,115,T("Décalage du capshot","Capshot offset"));
+ panelText(dc,486,115,T("Placement hors jeu","Desktop placement"));
  roundBox(dc,26,218,670,161,SURFACE,EDGE);
- panelText(dc,42,234,T("Aube dans l'overlay","Overlay dawn timer"));
+ panelText(dc,42,234,T("Afficher le temps avant le jour","Overlay dawn timer"));
  panelText(dc,264,234,T("Opacité du texte","Text opacity"));
- panelText(dc,486,234,T("Position de l'overlay","Overlay position"));
+ panelText(dc,486,234,T("Verrouillage de la position","Overlay position"));
  roundBox(dc,26,390,670,170,SURFACE,EDGE);
- panelText(dc,42,403,T("Aperçu de l'overlay  /  exemple","Overlay preview  /  sample"));
+ panelText(dc,42,403,placing?T("Fais glisser le texte sur ton écran, puis valide la position.","Drag the text on your desktop, then save its position."):T("Aperçu en jeu","Overlay preview  /  sample"));
  drawOverlay(dc);
 }
 static void sessionPanel(H dc,int l){
  label(dc,l,16,big,WHITE,"Eido Analyser");label(dc,l,54,font,mode&&state!=1?GOLD:DIM,info);
  D c=phase.day?GOLD:OK;
- label(dc,l+278,20,tiny,c,phase.day?T("NUIT DANS","NIGHT IN"):T("AUBE DANS","DAWN IN"));
+ label(dc,l+278,20,tiny,c,phase.day?T("NUIT DANS","NIGHT IN"):T("JOUR DANS","DAWN IN"));
  label(dc,l+415,17,mono,WHITE,countdown);
  int frame=(int)((GetTickCount64()/1000)%10);
  crescent(dc,l+259,29,c,phase.day?18:4+(frame<5?frame:9-frame));
@@ -205,7 +219,7 @@ static void sessionPanel(H dc,int l){
   label(dc,l,298,font,WHITE,mode==2?T("Client   /   Relais","Client   /   Relay"):T("Lecture seule   /   EE.log","Read-only   /   EE.log"));
   panelText(dc,l,325,mode==2?T("Client : aucun fichier de jeu ouvert.","Client mode opens no game files."):
    T("Seul EE.log est lu pour les temps. Aucune modification du jeu.","Only EE.log is read for timings. No game files are modified."));
-  panelText(dc,l,349,T("Outil non officiel. Utilisation à tes risques.","Unofficial tool. Use at your own risk."));
+
  }
 }
 static void paintSummary(H dc){

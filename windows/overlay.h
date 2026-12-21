@@ -7,7 +7,7 @@ static void crescent(H dc,int x,int y,D color,int shift){
   if(i*i+k*k<=64&&(i-shift)*(i-shift)+(k+3)*(k+3)>54)SetPixelV(dc,x+i,y+k,color);
 }
 static void drawOverlay(H target){
- int preview=target!=NULL;
+ int preview=target!=NULL||placing;
  if(!preview&&(!shown||!hud))return;
  H dc=CreateCompatibleDC(NULL);if(!dc)return;
  D header[11]={40,HW,(D)-HH,0x200001,0};
@@ -25,7 +25,7 @@ static void drawOverlay(H target){
   if(!preview){
    values[0]=water(b);
    for(int i=1;i<6;i++)values[i]=limb(b,i);
-   values[6]=cap(b,j,site);
+   values[6]=cap(b,j,1);
    static int prevRun,prevBoss,previous[7];
    int changed=prevRun!=r->enc||prevBoss!=j;
    prevRun=r->enc;prevBoss=j;
@@ -57,6 +57,9 @@ static void drawOverlay(H target){
   label(dc,91,80,hudDigits,0xffffff,fmt(values[6]));
  }else label(dc,5,3,hudSmall,0xffffff,T("En attente de la chasse","Waiting for hunt"));
  GdiFlush();compose(memory);
+ if(placing&&!target){
+  D*p=memory;for(int i=0;i<HW*HH;i++)if(!p[i])p[i]=0x03000000;
+ }
  if(!preview&&reveal){
   U elapsed=GetTickCount64()-reveal;
   if(elapsed<140){
@@ -67,7 +70,7 @@ static void drawOverlay(H target){
    }
   }
  }
- if(preview)GdiAlphaBlend(target,172,433,HW,HH,dc,0,0,HW,HH,0x01000000u|((D)alpha<<16));
+ if(target)GdiAlphaBlend(target,172,433,HW,HH,dc,0,0,HW,HH,0x01000000u|((D)alpha<<16));
  else{
   int size[2]={HW,HH},origin[2]={0,0};unsigned char blend[]={0,0,(unsigned char)alpha,1};
   UpdateLayeredWindow(hud,NULL,NULL,size,dc,origin,0,blend,2);

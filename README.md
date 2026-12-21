@@ -1,12 +1,11 @@
 # Eido Analyser
 
-[Download Eido Analyser 0.9 · Windows x64](https://github.com/julmaster666/eido-analyser-live/releases/latest) · [Changelog](CHANGELOG.md)
+[Download Eido Analyser 0.10 · Windows x64](https://github.com/julmaster666/eido-analyser-live/raw/refs/heads/main/downloads/Eido-Analyser-0.10-Windows-x64.zip) · [Changelog](CHANGELOG.md)
 
-Extract the ZIP and open `Eido Analyser.exe`. Portable, unsigned executable. No administrator rights required. The 0.9 executable still displays v0.9.0-beta. It is the same tested build.
+Extract the ZIP and open `Eido Analyser.exe`. Portable, unsigned executable. No administrator rights required.
 
 - **Automatic solo** starts on launch and follows `%LOCALAPPDATA%\Warframe\EE.log` read-only. No upload.
 - **Create session** immediately generates a session code locally and publishes the latest window of up to 16 runs over HTTPS. Share the same code with all three teammates. Anyone with the code can view the timings. Leaving returns to automatic solo.
-- **Upload run** opens the website import form in the default browser. Host only. Choose the log and confirm publication on the website. Gate transitions never open this form. Live sharing is separate.
 - **Join session** → **Paste code** → **Confirm**. Local reading stops once the client joins.
 - **Auto overlay** is on by default during hunts. Disable it in Settings → General. Drag the text to move it. Lock or hide the clock in Settings.
 
@@ -16,9 +15,12 @@ Local history lasts until stop, log rotation or exit. Squad names stay local. A 
 
 ## Desktop
 
+- **Settings → General → Place on screen** displays movable sample timings on the desktop. Drag and save the position.
+- **Settings → Options → Choose folder** enables optional CSV backups for solo and host runs. Each observed extraction saves timings in milliseconds without player names or log lines. **Open folder** shows the files in Explorer. Disabling backups keeps existing files.
+
 - **Statistics → Night summary** shows captures, full runs and best/mean real time. Only complete triple captures count towards times. Runs are grouped within 50 minutes of the latest encounter.
-- **Settings → Options** controls the summary at dawn, minimize to tray, diagnostics and update checks. **Check for updates** shows the installed and published versions, including betas. Startup checks are off by default. Checks contact api.github.com without the session code or log.
-- **Download** fetches the portable EXE from raw.githubusercontent.com at the release tag. The app compares SHA-256 against the GitHub release notes. Both come from the same repository. This detects corruption but is not a publisher signature.
+- **Settings → Options** controls the summary at dawn, minimize to tray, diagnostics and update checks. **Check for updates** shows the installed and published versions, including betas. Startup checks are off by default. Checks use downloads/version.json on raw.githubusercontent.com, then api.github.com if needed. No log or session code is sent.
+- **Download** fetches the portable EXE from raw.githubusercontent.com from the matching branch or release tag. The app checks SHA-256 against the manifest or release notes. Both come from the same repository. This detects corruption but is not a publisher signature.
 - **Install** is available outside hunts after leaving the session. Use a writable local folder. The app keeps the previous EXE alongside the new one with a versioned .bak suffix. Close and reopen manually. No elevation or automatic execution. If interrupted during replacement, restore the backup by renaming it to the original filename.
 - **Settings → General** previews the overlay without Warframe. Each Eidolon replaces the previous one. Water, limb breaks and capshot stay visible together with the run number and optional dawn timer. Reconnection stays in the main window.
 - **Settings → Privacy & Security** lists the local log path, active connection, data sharing, app version and source link. The reader requires a local fixed drive and rejects reparse points on the Warframe folder and EE.log.
@@ -43,4 +45,4 @@ Sharing requires the matching relay at the HTTPS host in `windows/net.h`.
 
 ## Timing
 
-Integer milliseconds. Limb offset 17186. Capshot offset 48109 or 48099. Negative splits are preserved.
+Integer milliseconds. Limb offset 17186. Capshot uses 48099 ms, matching the website. Negative splits are preserved.
