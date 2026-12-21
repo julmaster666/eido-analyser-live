@@ -1,6 +1,6 @@
 # Eido Analyser
 
-[Download Eido Analyser 0.9 · Windows x64](https://github.com/julmaster666/eido-analyser-live/releases/tag/v0.9.0-beta) · [Changelog](CHANGELOG.md)
+[Download Eido Analyser 0.9 · Windows x64](https://github.com/julmaster666/eido-analyser-live/releases/latest) · [Changelog](CHANGELOG.md)
 
 Extract the ZIP and open `Eido Analyser.exe`. Portable, unsigned executable. No administrator rights required. The 0.9 executable still displays v0.9.0-beta. It is the same tested build.
 
