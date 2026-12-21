@@ -1,0 +1,7 @@
+*.exe
+*.log
+*.json
+*.zip
+*.o
+__pycache__/
+.env*
