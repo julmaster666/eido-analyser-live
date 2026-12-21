@@ -112,7 +112,10 @@ jobs:
                 if (![UI]::IsWindowVisible($b) -or ![UI]::IsWindowEnabled($b)) { throw "Missing updater control $id" }
                 [UI]::SendMessage($b,245,0,0) | Out-Null
                 Start-Sleep -Milliseconds 600
+                $test.Refresh()
+                Write-Host $test.MainWindowTitle ([UI]::Text($w,29))
               }
+              Get-ChildItem | Select-Object Name,Length | Out-Host
               if (!(Test-Path '.\UpdateFixture.exe.0.6.0-beta.bak')) { throw 'No backup' }
               if ((Get-FileHash '.\UpdateFixture.exe').Hash -ne (Get-FileHash '.\downloads\Eido Analyser.exe').Hash) { throw 'Replacement mismatch' }
             } finally { if (!$test.HasExited) { $test.CloseMainWindow() | Out-Null } }

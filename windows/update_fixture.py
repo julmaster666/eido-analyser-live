@@ -17,5 +17,10 @@ with tempfile.TemporaryDirectory() as work:
 }
 '''
     desktop.write_text(s[:s.index('static D getRemote')]+fixture+s[s.index('static int verified'):])
+    main=src/'main.c'
+    main.write_text(main.read_text().replace(' controls();tick();redraw();',' controls();tick();redraw();').replace('static void tick(void){','''static void tick(void){
+ char diag[160];sprintf(diag,"status %d error %u size %u",update,lastError,imageSize);SetWindowTextA(win,diag);'''))
+    with (src/'api.h').open('a') as f:f.write('API(kernel32,D,GetLastError,void);\n')
+    desktop.write_text('static D lastError;\n'+desktop.read_text().replace('DeleteFileW(tmp);return WRITE_ERROR;', 'lastError=GetLastError();DeleteFileW(tmp);return WRITE_ERROR;').replace('if(f==(H)-1)return WRITE_ERROR;', 'if(f==(H)-1){lastError=GetLastError();return WRITE_ERROR;}'))
     subprocess.run(['python3',src/'build.py'],check=True)
     shutil.copy(Path(work)/'Eido Analyser.exe','UpdateFixture.exe')
