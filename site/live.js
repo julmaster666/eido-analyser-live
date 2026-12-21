@@ -84,6 +84,11 @@ $('save').onclick=()=>{
  const data={unit:'ms',capshotBase:+$('method').value,nights:[{users:[],runs:rows.map(r=>unpack(r,+$('method').value)).filter(r=>r.eidolons.length)}]}
  const a=document.createElement('a');a.download='eido-live.json';a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }
+// Invitations stay in the fragment, never in the request URL.
+if(typeof location!=='undefined'&&/^#[0-9a-f]{32}$/.test(location.hash)){
+ $('key').value=location.hash.slice(1)
+ history.replaceState(null,'',location.pathname)
+}
 $('runs').onchange=$('method').onchange=render
 $('lang').onclick=()=>{en=!en;document.documentElement.lang=en?'en':'fr';render()}
 $('theme').onclick=()=>document.body.classList.toggle('violet')

@@ -25,12 +25,40 @@ jobs:
           name: Eido-Analyser-x64
       - shell: pwsh
         run: |
+          Add-Type -TypeDefinition @'
+          using System;
+          using System.Runtime.InteropServices;
+          public static class UI {
+            [DllImport("user32.dll")] public static extern IntPtr GetDlgItem(IntPtr w,int id);
+            [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr w,uint msg,IntPtr wp,IntPtr lp);
+            [DllImport("user32.dll")] public static extern bool IsWindowEnabled(IntPtr w);
+          }
+          '@
+          $env:LOCALAPPDATA = Join-Path $env:RUNNER_TEMP "eido-fixture"
+          $dir = New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\Warframe"
+          $file = Join-Path $dir.FullName "EE.log"
+          @(
+            "1.000 Script [Info]: TeralystEncounter.lua: Starting Teralyst Encounter"
+            "2.000 Script [Info]: TeralystEncounter.lua: Teralyst spawned"
+            "2.123 Script [Info]: TeralystAvatarScript.lua: Weakpoint Destroyed"
+            "20.000 Script [Info]: TeralystEncounter.lua: Starting Teralyst Encounter"
+          ) | Set-Content -Encoding ascii $file
+          $hash = (Get-FileHash $file).Hash
           $p = Start-Process -FilePath '.\Eido Analyser.exe' -PassThru
           try {
             if (!$p.WaitForInputIdle(10000)) { throw "Window timeout" }
             Start-Sleep -Seconds 2
             $p.Refresh()
             if ($p.HasExited -or !$p.Responding -or $p.MainWindowTitle -ne 'Eido Analyser') { throw 'Startup failed' }
+            $window = $p.MainWindowHandle
+            foreach ($id in 1,17,17,5,5,7,6,6) {
+              $button = [UI]::GetDlgItem($window,$id)
+              if (!$button) { throw "Missing control $id" }
+              [UI]::SendMessage($button,245,0,0) | Out-Null
+            }
+            Start-Sleep -Seconds 1
+            if (![UI]::IsWindowEnabled([UI]::GetDlgItem($window,9))) { throw "Replay unavailable" }
+            if ((Get-FileHash $file).Hash -ne $hash) { throw "Log changed" }
           } finally {
             if (!$p.HasExited) { $p.CloseMainWindow() | Out-Null }
           }

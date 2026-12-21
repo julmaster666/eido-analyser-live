@@ -12,7 +12,11 @@ const el=id=>els[id]??=new Element()
 el('method').value='48109'
 let step,reply
 const api={document:{querySelector:el,getElementById:el,createElement:()=>new Element(),documentElement:{}},Option:Element,performance,AbortSignal,fetch:async()=>{if(!reply)throw Error();return {ok:true,text:async()=>reply}},setTimeout:cb=>{step=cb}}
+let cleanPath
+api.location={hash:'#'+'a'.repeat(32),pathname:'/live'}
+api.history={replaceState:(state,title,path)=>{cleanPath=path}}
 runInNewContext(readFileSync(new URL('live.js',import.meta.url),'utf8'),api)
+assert.equal(el('key').value,'a'.repeat(32));assert.equal(cleanPath,'/live')
 const row=[1000,1000,0,1100,1150,18324,35560,52760,0,0,100860,1,0,0,0,0,0,...Array(28).fill(0)].join(',')+';'
 reply='D1:'+row
 el('form').onsubmit({preventDefault(){}})

@@ -76,7 +76,7 @@ static D worker(H unused){
   if(m==1){int n=encode(&copyNet);memcpy(body+strlen(body),out,n+1);}
   U startTime=GetTickCount64();
   int ok=post(SERVER),ms=(int)(GetTickCount64()-startTime),state=0,changed=0,next=seq;
-  if(ok&&m==1&&hexok(in))state=1;
+  if(ok&&m==1&&hexok(in)){enter();if(g==generation&&!strcmp(code,in))state=1;leave();}
   if(ok&&m==2){
    if(!strcmp(in,"WAIT"))state=2;
    else if(!strcmp(in,"SAME"))state=1;
@@ -89,7 +89,6 @@ static D worker(H unused){
   enter();
   if(g==generation){
    status=state;latency=ms;
-   if(state==1&&m==1)memcpy(code,in,33);
    if(changed){seq=next;memcpy(&received,&copyNet,sizeof received);seen++;}
   }
   leave();

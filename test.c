@@ -2,8 +2,15 @@
 #include <string.h>
 #include <assert.h>
 #include "timing.h"
+#include "cycle.h"
 static void sample(const char*s){for(;*s;s++)feed((char*)s,1);}
 int main(void){
+ const long long dawn=1797697921345LL;
+ assert(cetus(dawn).day&&cetus(dawn).seconds==5999);
+ assert(!cetus(dawn-1).day&&cetus(dawn-1).seconds==1);
+ assert(cetus(dawn+5998873).seconds==1);
+ assert(!cetus(dawn+5998874).day&&cetus(dawn+5998874).seconds==3000);
+ assert(cetus(dawn+8998874).progress==0);
  reset();
  sample("5.001 Script [Info]: TeralystEncounter.lua: Starting Teralyst Encounter\r\n"
  "!10.001 Script [Info]: TeralystEncounter.lua: Teralyst spawned\n"

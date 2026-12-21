@@ -1,11 +1,13 @@
 # Eido Analyser
 
-[Live viewer](https://eido-analyser.onrender.com/live) · Windows x64 · Eidolon splits from Warframe's EE.log.
+Windows x64 · Eidolon splits from Warframe's EE.log.
 
-- **Local** follows `%LOCALAPPDATA%\Warframe\EE.log` read-only. No upload.
-- **Share** publishes the latest window of up to 16 runs over HTTPS. Anyone with the code can view it.
+- **Solo** follows `%LOCALAPPDATA%\Warframe\EE.log` read-only. No upload.
+- **Create code** generates a session code locally and publishes the latest window of up to 16 runs over HTTPS. Anyone with the code can view it.
 - **Join** reads snapshots from the relay. No game files required.
 - **Overlay** toggles the floating window. Drag to move, lock for click-through.
+
+The Cetus countdown uses an offline estimate. Copy a code or a viewer link from the host window.
 
 Local history lasts until stop, log rotation or exit. Squad names stay local. A question mark means an inferred frame. Codes are independent of YATE.
 
