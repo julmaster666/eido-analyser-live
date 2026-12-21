@@ -4,16 +4,16 @@ Windows x64 · Eidolon splits from Warframe's EE.log.
 
 - **Solo** follows `%LOCALAPPDATA%\Warframe\EE.log` read-only. No upload.
 - **Create code** generates a session code locally and publishes the latest window of up to 16 runs over HTTPS. Anyone with the code can view it.
-- **Join** reads snapshots from the relay. No game files required.
+- **Join session** → **Paste code** → **Confirm**. No game files required.
 - **Overlay** toggles the floating window. Drag the text to move it. Lock or hide the clock in Settings.
 
-A time sample from the Plains anchors the Cetus estimate when available. Copy a code or a viewer link from the host window.
+A time sample from the Plains anchors the Cetus estimate when available. Use **Copy code** in the host window. No browser required.
 
 Local history lasts until stop, log rotation or exit. Squad names stay local. A question mark means an inferred frame.
 
 ## Build
 
-Linux x86-64, GCC, GNU ld with i386pep, Python 3, Node 22+.
+Linux x86-64, GCC, GNU ld with i386pep, Python 3, Node 24 for relay tests only.
 
 ```sh
 make test build

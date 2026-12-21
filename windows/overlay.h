@@ -13,7 +13,7 @@ static void renderHud(void){
   Run*r=hist.runs+hist.count-1;int j=r->boss[2].spawn?2:r->boss[1].spawn?1:0;
   Boss*b=&r->boss[j];int n=0;while(n<6&&b->points[n])n++;
   int t=b->result?cap(b,j,site):n>1?limb(b,n-1):water(b);
-  char part[24]="Water";if(b->result)sprintf(part,"Capshot");else if(n>1)sprintf(part,"Limb %d",n);
+  char part[32]="Water limb";if(b->result)sprintf(part,"Capshot");else if(n>1)sprintf(part,"Limb %d",n);
   if(t==NONE)sprintf(s,"%s   ·   %s",name(j),b->result?result(b->result):T("En attente","Waiting"));
   else sprintf(s,"%s   ·   %s   %s s",name(j),part,fmt(t));
   label(dc,5,5,hudFont,0xffffff,s);

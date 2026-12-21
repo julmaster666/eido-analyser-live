@@ -1,5 +1,5 @@
 // Grayscale glyph mask -> premultiplied BGRA, transparent outside the text.
-#define HW 414
+#define HW 460
 #define HH 58
 static unsigned char mask[HW*HH];
 static void compose(D*p){
@@ -11,8 +11,8 @@ static void compose(D*p){
    int m=mask[i+j*HW+k];if(m>outline)outline=m;
   }
   if(!outline)continue;
-  unsigned a=v+((255-v)*outline*195)/(255*255);
-  D tint=y<30?WHITE:OK;
+  unsigned a=v+((255-v)*outline*235)/(255*255);
+  D tint=y<30?0xffffffu:0x9de6ffu;
   unsigned red=(tint&255)*v/255,green=((tint>>8)&255)*v/255,blue=((tint>>16)&255)*v/255;
   p[i]=(a<<24)|(red<<16)|(green<<8)|blue;
  }

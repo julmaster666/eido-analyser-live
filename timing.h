@@ -72,10 +72,19 @@ static int event(char*s){
 }
 static int feed(char*data,unsigned n){
  int changes=0;
- for(unsigned i=0;i<n;i++){
-  char c=data[i];
-  if(c=='\n'){line[used]=0;if(!skip)changes+=event(line);used=skip=0;}
-  else if(c!='\r'){if(!c||used>=sizeof(line)-1)skip=1;else if(!skip)line[used++]=c;}
+ while(n){
+  char*end=memchr(data,'\n',n);
+  unsigned len=end?(unsigned)(end-data):n;
+  if(!skip){
+   if(len>=sizeof(line)-used||memchr(data,0,len))skip=1;
+   else{memcpy(line+used,data,len);used+=len;}
+  }
+  if(!end)break;
+  if(!skip){
+   if(used&&line[used-1]=='\r')used--;
+   line[used]=0;changes+=event(line);
+  }
+  used=skip=0;data=end+1;n-=len+1;
  }
  return changes;
 }

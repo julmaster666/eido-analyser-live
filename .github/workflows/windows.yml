@@ -11,8 +11,13 @@ jobs:
           git clone --no-checkout --depth 1 --branch "$GITHUB_REF_NAME" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" .
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           git checkout --detach "$GITHUB_SHA"
-      - run: make test build
-      - uses: actions/upload-artifact@v4
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24.x'
+          check-latest: true
+          package-manager-cache: false
+      - run: node --version && make test build
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: Eido-Analyser-x64
           path: Eido Analyser.exe
@@ -20,7 +25,7 @@ jobs:
     needs: build
     runs-on: windows-latest
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: Eido-Analyser-x64
       - shell: pwsh
@@ -31,6 +36,13 @@ jobs:
           public static class UI {
             [DllImport("user32.dll")] public static extern IntPtr GetDlgItem(IntPtr w,int id);
             [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr w,uint msg,IntPtr wp,IntPtr lp);
+            [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr w);
+            [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern IntPtr SendMessage(IntPtr w,uint msg,IntPtr wp,System.Text.StringBuilder text);
+            public static string Text(IntPtr w,int id){
+              var s=new System.Text.StringBuilder(1024);
+              SendMessage(GetDlgItem(w,id),13,(IntPtr)s.Capacity,s);
+              return s.ToString();
+            }
             [DllImport("user32.dll")] public static extern bool IsWindowEnabled(IntPtr w);
           }
           '@
@@ -51,10 +63,14 @@ jobs:
             $p.Refresh()
             if ($p.HasExited -or !$p.Responding -or $p.MainWindowTitle -ne 'Eido Analyser') { throw 'Startup failed' }
             $window = $p.MainWindowHandle
-            foreach ($id in 1,17,17,5,5) {
+            if ([UI]::Text($window,18) -ne 'Settings') { throw 'Default locale' }
+            foreach ($id in 18,7,7,6,6,19,19,18,3,21,4,2,4,1,17,17,5,5) {
               $button = [UI]::GetDlgItem($window,$id)
-              if (!$button) { throw "Missing control $id" }
+              if (!$button -or ![UI]::IsWindowVisible($button)) { throw "Missing control $id" }
               [UI]::SendMessage($button,245,0,0) | Out-Null
+              if ($id -eq 3 -and ([UI]::Text($window,21) -ne 'Confirm' -or [UI]::Text($window,15) -ne 'Paste code')) { throw 'Join UI' }
+              if ($id -eq 2 -and [UI]::Text($window,21) -ne 'Start hosting') { throw 'Host UI' }
+              if ($id -eq 18 -and [UI]::IsWindowVisible([UI]::GetDlgItem($window,51)) -and [UI]::Text($window,51) -ne $file) { throw 'Log path mismatch' }
             }
             Start-Sleep -Seconds 1
             if (![UI]::IsWindowEnabled([UI]::GetDlgItem($window,9))) { throw "Replay unavailable" }

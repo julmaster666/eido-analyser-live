@@ -12,5 +12,10 @@ int main(void){
   int x=i%HW,y=i/HW;
   if((x<9||x>11||y<16||y>18)&&pixels[i])return 1;
  }
- return pixels[center]>>24!=255||pixels[center+1]>>24!=195;
+ if(pixels[center]!=0xffffffffu)return 2;
+ int bottom=HW*35+10;
+ memset(pixels,0,sizeof pixels);pixels[bottom]=0xffffff;
+ compose(pixels);
+ if(pixels[bottom]!=0xffffe69du)return 3;
+ return pixels[bottom+1]>>24!=235;
 }
