@@ -111,3 +111,8 @@ API(user32,D,RegisterWindowMessageA,char*);
 API(user32,int,SetForegroundWindow,H);
 API(user32,H,MonitorFromRect,int*,D);
 API(shell32,int,Shell_NotifyIconA,D,H);
+API(kernel32,D,GetModuleFileNameW,H,W*,D);
+API(kernel32,int,MoveFileW,W*,W*);
+API(kernel32,int,DeleteFileW,W*);
+API(kernel32,int,WriteFile,H,H,D,D*,H);
+API(kernel32,int,FlushFileBuffers,H);

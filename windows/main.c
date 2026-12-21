@@ -2,7 +2,7 @@
 #include "../timing.h"
 #include "tail.h"
 #include "net.h"
-static H win,hud,inst,box,buttons[28],font,big,mono;
+static H win,hud,inst,box,buttons[30],font,big,mono;
 static int local,english=1,site,theme,shown,alpha=255,locked,view=-1,lastSeen,netok;
 static int state,rtt,pendingSummary;
 static char info[200];
@@ -117,6 +117,15 @@ static void draw(H w){
  EndPaint(w,ps);
 }
 static void tick(void){
+ enter();int done=finished;finished=0;leave();
+ if(done){
+  update=done;
+  if(preferences&&advanced)controls();
+  else if(!preferences&&!hosting&&!joining&&!mode&&!local&&available()){
+   SetWindowTextA(buttons[18],caption(18));InvalidateRect(buttons[18],NULL,0);
+  }
+  InvalidateRect(win,NULL,0);
+ }
  int hudDirty=0,dirty=0,old=fileState,oldCount=hist.count;
  U utc;GetSystemTimeAsFileTime(&utc);
  static int initialized,armed,lastRun;
@@ -190,7 +199,7 @@ static void copyCode(void){
  if(mem)GlobalFree(mem);
 }
 static void action(int id){
- if(id==18){advanced=0;preferences=!preferences;sizeWindow();controls();redraw();if(joining&&!preferences)SetFocus(box);return;}
+ if(id==18){advanced=!preferences&&available();preferences=!preferences;sizeWindow();controls();redraw();if(joining&&!preferences)SetFocus(box);return;}
  if(id==15&&joining){SetFocus(box);SendMessageA(box,177,0,-1);SendMessageA(box,0x302,0,0);badCode=0;redraw();return;}
  if(id==3||id==2){
   if(mode||preferences)return;
@@ -251,7 +260,13 @@ static void action(int id){
  else if(id==23)autoNight=!autoNight;
  else if(id==24)toTray=!toTray;
  else if(id==25){diagnostics=!diagnostics;events=0;}
- else if(id==26)checkNow();
+ else if(id==26)checkNow(0);
+ else if(id==28){autoCheck=!autoCheck;prefs(1);if(autoCheck&&update==IDLE)checkNow(0);}
+ else if(id==29&&available()&&digest[0]){
+  if(update==READY||update==WRITE_ERROR){
+   if(!mode&&!local)update=installUpdate();
+  }else checkNow(1);
+ }
  else if(id==27)summary=!summary;
  if((id>=6&&id<=8)||id==12||id==13||id==19||id==20||(id>=23&&id<=25))prefs(1);
  controls();tick();redraw();
@@ -267,12 +282,12 @@ static I proc(H w,D msg,U wp,I lp){
  if((msg==0x133||msg==0x138)&&((H)lp==box||(H)lp==sourceBox)){
   SetTextColor((H)wp,WHITE);SetBkColor((H)wp,0x1d1410);return (I)fieldBrush;
  }
- if(msg==43&&wp>0&&wp<=27){button((DrawItem*)lp);return 1;}
+ if(msg==43&&wp>0&&wp<=29){button((DrawItem*)lp);return 1;}
  if(msg==20)return 1;
  if(w==hud&&msg==132)return locked?-1:2;
  if(msg==16){if(w==win){if(hidden)tray(2);ExitProcess(0);}else{shown=0;ShowWindow(w,0);controls();}return 0;}
  if(msg==275){tick();return 0;}
- if(msg==273&&wp>0&&wp<=27){action((int)wp);return 0;}
+ if(msg==273&&wp>0&&wp<=29){action((int)wp);return 0;}
  return DefWindowProcA(w,msg,wp,lp);
 }
 static void btn(int id,int x,int y,int width){
@@ -296,14 +311,14 @@ void start(void){
  wake=CreateEventA(NULL,0,0,NULL);
  H thread=wake?CreateThread(NULL,0,worker,NULL,0,NULL):NULL;
  if(thread){netok=1;CloseHandle(thread);}
- for(int i=1;i<=27;i++)btn(i,0,0,10);
+ for(int i=1;i<=29;i++)btn(i,0,0,10);
  D dark=1;DwmSetWindowAttribute(win,20,&dark,sizeof dark);
  fieldBrush=CreateSolidBrush(0x1d1410);
  sourceBox=CreateWindowExA(0,"EDIT","",0x40010880,0,0,10,30,win,(H)51,inst,NULL);
  SendMessageA(sourceBox,48,(U)font,1);
  box=CreateWindowExA(0,"EDIT","",0x40010080,0,0,10,30,win,(H)50,inst,NULL);
  SendMessageA(box,48,(U)mono,1);SendMessageA(box,197,120,0);
- prefs(0);canRead=prepare();if(canRead)SetWindowTextW(sourceBox,path);else SetWindowTextA(sourceBox,"%LOCALAPPDATA%\\Warframe\\EE.log");controls();tick();ShowWindow(win,1);SetTimer(win,1,125,NULL);
+ prefs(0);if(autoCheck)checkNow(0);canRead=prepare();if(canRead)SetWindowTextW(sourceBox,path);else SetWindowTextA(sourceBox,"%LOCALAPPDATA%\\Warframe\\EE.log");controls();tick();ShowWindow(win,1);SetTimer(win,1,125,NULL);
  U message[12];while(GetMessageA(message,NULL,0,0)>0){
   if((D)message[1]==256&&message[2]==27&&(joining||hosting||preferences)){action(preferences?18:4);continue;}
   if((D)message[1]==256&&message[2]==13&&GetFocus()==box&&joining){action(21);continue;}

@@ -14,6 +14,8 @@ static char *caption(int id){
  case 23:return autoNight?T("Activé","On"):T("Désactivé","Off");
  case 24:return toTray?T("Activé","On"):T("Désactivé","Off");
  case 25:return diagnostics?T("Activé","On"):T("Désactivé","Off");
+ case 28:return autoCheck?T("Au démarrage · Oui","On startup · On"):T("Au démarrage · Non","On startup · Off");
+ case 29:return update==READY||update==WRITE_ERROR?T("Installer","Install"):T("Télécharger","Download");
  case 26:return T("Vérifier les mises à jour","Check for updates");
  case 27:return summary?T("Voir les runs","Show runs"):T("Bilan de nuit","Night summary");
  case 8:return site?"48.099 s":"48.109 s";
@@ -26,7 +28,7 @@ static char *caption(int id){
  case 15:return T("Coller","Paste code");
  case 16:return T("Reconnecter","Reconnect");
  case 17:return compact?T("Statistiques","Statistics"):T("Réduire","Collapse");
- case 18:return preferences?T("Terminé","Done"):T("Réglages","Settings");
+ case 18:return preferences?T("Terminé","Done"):available()?T("Mise à jour","Update"):T("Réglages","Settings");
  case 19:return showClock?T("Activé","On"):T("Désactivé","Off");
  case 20:return T("Replacer","Reset position");
  case 21:return hosting?T("Créer la session","Start hosting"):T("Confirmer","Confirm");
@@ -42,13 +44,19 @@ static void place(int id,int x,int y,int width){
 }
 static void controls(void){
  int l=left();
- for(int i=1;i<=27;i++)ShowWindow(buttons[i],0);
+ for(int i=1;i<=29;i++)ShowWindow(buttons[i],0);
  ShowWindow(box,0);ShowWindow(sourceBox,0);
  if(preferences){
   place(18,568,22,126);place(22,428,22,126);
   if(advanced){
    place(23,42,150,194);place(24,264,150,194);place(25,486,150,194);
-   place(26,42,449,244);return;
+   place(26,42,451,231);place(28,281,451,203);
+   EnableWindow(buttons[26],update!=CHECKING&&update!=FETCHING&&update!=INSTALLED&&update!=RESTORE_ERROR);
+   if(available()&&digest[0]){
+    place(29,492,451,188);
+    EnableWindow(buttons[29],(update!=READY&&update!=WRITE_ERROR)||(!mode&&!local));
+   }
+   return;
   }
   place(6,42,150,194);place(7,264,150,194);place(8,486,150,194);
   place(19,42,262,194);place(12,264,262,194);place(13,486,262,194);
@@ -103,14 +111,25 @@ static void paintPreferences(H dc){
    label(dc,x,336,tiny,e==1?OK:GOLD,e==1?"Online":e==2?"Offline":e==3?"Retry":"Stop");x+=78;
   }
   roundBox(dc,26,397,670,160,SURFACE,EDGE);
-  panelText(dc,42,414,T("Version installée · 0.5.0 beta","Installed version · 0.5.0 beta"));
+  label(dc,42,414,font,WHITE,T("Installée · " VERSION,"Installed · " VERSION));
   char lineText[96];
-  enter();
-  if(!checking&&update==2)sprintf(lineText,"GitHub   %s",latest);
-  else sprintf(lineText,"%s",checking?T("Vérification...","Checking..."):update==1?T("À jour","Up to date"):update<0?T("GitHub indisponible","GitHub unavailable"):"");
-  leave();
-  label(dc,307,459,font,WHITE,lineText);
-  panelText(dc,42,510,T("GitHub sur demande uniquement · Aucun téléchargement automatique.","GitHub on request only · No automatic downloads."));
+  sprintf(lineText,"GitHub   %s",update==CHECKING||update==UNAVAILABLE||update==IDLE?"--":latest);
+  label(dc,350,414,font,available()?GOLD:WHITE,lineText);
+  char*statusText=T("Recherche manuelle ou au démarrage sur GitHub.","Check GitHub manually or on startup.");
+  switch(update){
+   case CHECKING:statusText=T("Recherche sur GitHub...","Checking GitHub...");break;
+   case CURRENT:statusText=T("À jour","Up to date");break;
+   case OLDER:statusText=T("Version installée plus récente.","Installed version is newer.");break;
+   case NEWER:statusText=digest[0]?T("Nouvelle version disponible","New version available"):T("Empreinte absente · Téléchargement bloqué","Missing checksum · Download blocked");break;
+   case UNAVAILABLE:statusText=T("Version GitHub indisponible · Réessaie plus tard.","GitHub version unavailable · Try again later.");break;
+   case FETCHING:statusText=T("Téléchargement et vérification SHA-256...","Downloading and verifying SHA-256...");break;
+   case FAILED:statusText=T("Échec du téléchargement ou du SHA-256 · Installation bloquée.","Download or checksum failed · Installation blocked.");break;
+   case READY:statusText=local||mode?T("SHA-256 vérifié · Quitte la session avant installation.","SHA-256 verified · Leave the session before installing."):T("SHA-256 vérifié · Installer remplace l'EXE et conserve une sauvegarde.","SHA-256 verified · Install replaces the EXE and keeps a backup.");break;
+   case INSTALLED:statusText=T("Installation terminée · Ferme puis relance Eido Analyser.","Installed · Close and reopen Eido Analyser.");break;
+   case WRITE_ERROR:statusText=T("Échec · Vérifie les droits du dossier et les fichiers .new et .bak.","Failed · Check folder permissions and existing .new or .bak files.");break;
+   case RESTORE_ERROR:statusText=T("Restauration manuelle requise · Ancien EXE dans .0.6.0-beta.bak","Manual recovery required · Original saved as .0.6.0-beta.bak");break;
+  }
+  panelText(dc,42,510,statusText);
   return;
  }
  roundBox(dc,26,91,670,117,SURFACE,EDGE);
