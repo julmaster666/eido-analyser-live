@@ -57,6 +57,7 @@ jobs:
           using System.Runtime.InteropServices;
           public static class UI {
             [DllImport("user32.dll",CharSet=CharSet.Unicode)] public static extern IntPtr FindWindow(string cls,string title);
+            [DllImport("user32.dll",CharSet=CharSet.Unicode)] public static extern IntPtr FindWindowEx(IntPtr parent,IntPtr after,string cls,string title);
             [DllImport("user32.dll")] public static extern IntPtr GetDlgItem(IntPtr w,int id);
             [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr w,uint msg,IntPtr wp,IntPtr lp);
             [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr w);
@@ -136,7 +137,9 @@ jobs:
               if (!$test.WaitForInputIdle(10000)) { throw 'Fixture timeout' }
               Start-Sleep -Seconds 1
               $test.Refresh()
-              $w = $test.MainWindowHandle
+              $w = [IntPtr]::Zero
+              do { $w = [UI]::FindWindowEx(0,$w,"EidoLive",$null) } while ($w -and ![UI]::GetDlgItem($w,18))
+              if (!$w) { throw "Fixture settings window missing" }
               foreach ($id in 18,13,38,8,8,38,13,18) {
                 [UI]::SendMessage([UI]::GetDlgItem($w,$id),245,0,0) | Out-Null
                 if ($id -eq 38 -and [UI]::IsWindowVisible([UI]::FindWindow('EidoLive','Eido Overlay')) -ne ([UI]::Text($w,38) -eq 'Before hunt · On')) { throw 'Standby toggle' }
