@@ -1,6 +1,8 @@
 # Eido Analyser
 
-Windows x64 · Eidolon splits from Warframe's EE.log.
+[Download Eido Analyser 0.4 beta · Windows x64](https://github.com/julmaster666/eido-analyser-live/raw/refs/heads/main/downloads/Eido-Analyser-0.4-Windows-x64.zip)
+
+Extract the ZIP and open `Eido Analyser.exe`. Portable, unsigned beta. No administrator rights required.
 
 - **Solo** follows `%LOCALAPPDATA%\Warframe\EE.log` read-only. No upload.
 - **Create code** generates a session code locally and publishes the latest window of up to 16 runs over HTTPS. Anyone with the code can view it.
