@@ -12,7 +12,9 @@ static char line[16384];
 static unsigned used;
 static int skip;
 #include "roster.h"
+#include "cycle.h"
 static void reset(void){
+ resetClock();
  memset(squad,0,sizeof squad);memset(recent,0,sizeof recent);worm=confirmed=forcedAt=0;host[0]=suit[0]=0;
  memset(&hist,0,sizeof hist);used=skip=active=arrival=gate=shrine=0;boss=-1;
  memset(shards,0,sizeof shards);
@@ -28,9 +30,11 @@ static int event(char*s){
  while(*s>='0'&&*s<='9'){if(t>199999)return 0;t=t*10+*s++-'0';}
  t*=1000;
  if(*s=='.'){s++;for(int k=100;*s>='0'&&*s<='9';k/=10)t+=(*s++-'0')*k;}
+ if(!bootUTC&&!strncmp(s," Sys [Diag]: Current time:",26)){char*utc=strstr(s,"[UTC: ");if(utc)bootUTC=bootTime(utc+6,t);}
  if(*s==' '&&(s[1]=='S'||s[1]=='G'))roster(s,t);
  if(strncmp(s," Script [Info]: ",16))return 0;
  s+=16;
+ observeClock(s,t);
  if(!strncmp(s,"EidolonMP.lua: EIDOLONMP: Finalize Eidolon transition",53)){arrival=t;active=0;return 0;}
  if(!strcmp(s,"TeralystEncounter.lua: Starting Teralyst Encounter")){
   if(hist.count&&hist.runs[hist.count-1].enc==t)return 0;

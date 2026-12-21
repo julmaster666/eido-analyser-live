@@ -12,6 +12,14 @@ int main(void){
  assert(!cetus(dawn+5998874).day&&cetus(dawn+5998874).seconds==3000);
  assert(cetus(dawn+8998874).progress==0);
  reset();
+ sample("0.069 Sys [Diag]: Current time: Fri Dec 18 20:51:42 2026 [UTC: Fri Dec 18 19:51:42 2026]\n"
+ "8423.648 Script [Info]: TeralystEncounter.lua: It's nighttime!\n"
+ "8423.648 Script [Info]: TeralystEncounter.lua: Current time is 22.000137329101562\n");
+ assert(bootUTC==1797623501931LL);
+ assert(cetus(1797631925579LL).observed&&cetus(1797631925579LL).seconds==3000);
+ assert(cetus(1797634925579LL).day);
+ assert(!cetus(1797734925579LL).observed);
+ reset();
  sample("5.001 Script [Info]: TeralystEncounter.lua: Starting Teralyst Encounter\r\n"
  "!10.001 Script [Info]: TeralystEncounter.lua: Teralyst spawned\n"
  "10.051 Script [Info]: TeralystAvatarScript.lua: Weakpoint Destroyed\n"
