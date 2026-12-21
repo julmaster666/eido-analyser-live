@@ -140,9 +140,15 @@ jobs:
               $w = [IntPtr]::Zero
               do { $w = [UI]::FindWindowEx(0,$w,"EidoLive",$null) } while ($w -and ![UI]::GetDlgItem($w,18))
               if (!$w) { throw "Fixture settings window missing" }
+              $standby = $true
               foreach ($id in 18,13,38,8,8,38,13,18) {
                 [UI]::SendMessage([UI]::GetDlgItem($w,$id),245,0,0) | Out-Null
-                if ($id -eq 38 -and [UI]::IsWindowVisible([UI]::FindWindow('EidoLive','Eido Overlay')) -ne ([UI]::Text($w,38) -eq 'Before hunt · On')) { throw 'Standby toggle' }
+                $visible = [UI]::IsWindowVisible([UI]::FindWindow('EidoLive','Eido Overlay'))
+                Write-Host "Clicked $id visible=$visible auto=$([UI]::Text($w,5)) standby=$([UI]::Text($w,38)) placement=$([UI]::Text($w,8))"
+                if ($id -eq 38) {
+                  $standby = !$standby
+                  if ($visible -ne $standby) { throw 'Standby toggle' }
+                }
                 if ($id -eq 8 -and [UI]::IsWindowVisible([UI]::FindWindow('EidoLive','Eido Overlay')) -ne ([UI]::Text($w,8) -eq 'Save position')) { throw 'Desktop placement' }
               }
               [UI]::SendMessage([UI]::GetDlgItem($w,2),245,0,0) | Out-Null
