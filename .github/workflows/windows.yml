@@ -6,7 +6,11 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - name: Fetch and verify revision
+        run: |
+          git clone --no-checkout --depth 1 --branch "$GITHUB_REF_NAME" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" .
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git checkout --detach "$GITHUB_SHA"
       - run: make test build
       - uses: actions/upload-artifact@v4
         with:
