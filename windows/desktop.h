@@ -105,8 +105,8 @@ static int installUpdate(void){
  D n=GetModuleFileNameW(NULL,exe,1024),written=0;
  if(!n||n>=1024||exe[1]!=':'||!verified()||compareTag(latest)!=1)return WRITE_ERROR;
  memcpy(tmp,exe,n*2);memcpy(backup,exe,n*2);
- memcpy(tmp+n,L(".new"),sizeof(L(".new")));
- memcpy(backup+n,L(".0.6.0-beta.bak"),sizeof(L(".0.6.0-beta.bak")));
+ memcpy(tmp+n,L(".new"),sizeof(L".new"));
+ memcpy(backup+n,L(".0.6.0-beta.bak"),sizeof(L".0.6.0-beta.bak"));
  H f=CreateFileW(tmp,0x40000000,0,NULL,1,128,NULL);
  if(f==(H)-1)return WRITE_ERROR;
  int ok=WriteFile(f,imageData,imageSize,&written,NULL)&&written==imageSize&&FlushFileBuffers(f);
