@@ -1,6 +1,6 @@
 # Eido Analyser
 
-[Download Eido Analyser 0.4 beta · Windows x64](https://github.com/julmaster666/eido-analyser-live/raw/refs/heads/main/downloads/Eido-Analyser-0.4-Windows-x64.zip)
+[Download Eido Analyser 0.5 beta · Windows x64](https://github.com/julmaster666/eido-analyser-live/raw/refs/heads/main/downloads/Eido-Analyser-0.5-Windows-x64.zip)
 
 Extract the ZIP and open `Eido Analyser.exe`. Portable, unsigned beta. No administrator rights required.
 
@@ -13,13 +13,26 @@ A time sample from the Plains anchors the Cetus estimate when available. Use **C
 
 Local history lasts until stop, log rotation or exit. Squad names stay local. A question mark means an inferred frame.
 
+## Desktop
+
+- **Statistics → Night summary** shows captures, full runs and best/mean real time. Only complete triple captures count towards times. Runs are grouped within 50 minutes of the latest encounter.
+- **Settings → Options** controls the summary at dawn, minimize to tray, diagnostics and the manual GitHub release check. The check contacts api.github.com without the code or log and never installs software.
+- The overlay shows the latest split for the current Eidolon, run number and optional dawn countdown. Connection warnings replace the countdown.
+- On network failure, retries back off from 0.5 to 8 seconds. Clients request the full available window after a disconnect. The host must still have the data.
+- Display preferences use HKCU\\Software\\EidoAnalyser. Diagnostics retain eight connection events in memory only. No account, admin rights, injection or input automation. The relay sees connection metadata and numeric records. Keep the session code private.
+
+Unofficial tool. No endorsement or guarantee against sanctions.
+
 ## Build
 
 Linux x86-64, GCC, GNU ld with i386pep, Python 3, Node 24 for relay tests only.
 
 ```sh
 make test build
+python3 windows/package.py
 ```
+
+For identical bytes use the same toolchain (Debian x86-64, GCC 14.2.0-19, GNU ld 2.44, Python 3.12.16). CI compares two builds on its own runner.
 
 Run `node site/server.mjs` for the standalone viewer at http://127.0.0.1:3097/live.
 Sharing requires the matching relay at the HTTPS host in `windows/net.h`.
@@ -27,3 +40,4 @@ Sharing requires the matching relay at the HTTPS host in `windows/net.h`.
 ## Timing
 
 Integer milliseconds. Limb offset 17186. Capshot offset 48109 or 48099. Negative splits are preserved.
+

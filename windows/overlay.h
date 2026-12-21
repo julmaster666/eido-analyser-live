@@ -16,11 +16,11 @@ static void renderHud(void){
   char part[32]="Water limb";if(b->result)sprintf(part,"Capshot");else if(n>1)sprintf(part,"Limb %d",n);
   if(t==NONE)sprintf(s,"%s   ·   %s",name(j),b->result?result(b->result):T("En attente","Waiting"));
   else sprintf(s,"%s   ·   %s   %s s",name(j),part,fmt(t));
-  label(dc,5,5,hudFont,0xffffff,s);
+  char row[240];sprintf(row,"#%d   %s",hist.count-firstRun(&hist),s);label(dc,5,5,hudFont,0xffffff,row);
  }else label(dc,5,5,hudFont,0xffffff,T("En attente de la chasse","Waiting for hunt"));
  if(mode&&state!=1)label(dc,5,32,hudSmall,0xffffff,state==2?T("Hôte absent","Host offline"):T("Reconnexion...","Reconnecting..."));
- else if(showClock){
-  sprintf(s,"%s   %s",phase.day?T("Nuit dans","Night in"):T("Aube dans","Dawn in"),countdown);
+ else if(showClock&&!phase.day){
+  sprintf(s,"%s   %s",T("Aube dans","Dawn in"),countdown);
   label(dc,5,32,hudSmall,0xffffff,s);
  }
  GdiFlush();compose(memory);

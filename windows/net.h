@@ -1,3 +1,4 @@
+#include "night.h"
 // Separate worker. Only fixed-size numeric records may cross this boundary.
 #define SERVER L("eido-analyser.onrender.com")
 #define MAXWIRE 30000
@@ -63,13 +64,18 @@ static int post(W*host){
  }
  WinHttpCloseHandle(req);return ok;
 }
+static void disconnect(void){
+ if(conn)WinHttpCloseHandle(conn);
+ if(session)WinHttpCloseHandle(session);
+ session=conn=NULL;
+}
 static D worker(H unused){
  int wait=-1,last=-1,delay=500;
  for(;;){
   WaitForSingleObject(wake,(D)wait);
   enter();int g=generation,m=mode,r=revision;
   if(g!=last){seq=0;last=g;delay=500;}
-  if(!m){leave();wait=-1;continue;}
+  if(!m){leave();disconnect();wait=-1;continue;}
   if(m==1){memcpy(&copyNet,&outbound,sizeof copyNet);sprintf(body,"H%s:%d:",secret,r);}
   else sprintf(body,"R%s:%d",code,seq);
   leave();
@@ -79,11 +85,11 @@ static D worker(H unused){
   if(ok&&m==1&&hexok(in)){enter();if(g==generation&&!strcmp(code,in))state=1;leave();}
   if(ok&&m==2){
    if(!strcmp(in,"WAIT"))state=2;
-   else if(!strcmp(in,"SAME"))state=1;
+   else if(seq&&!strcmp(in,"SAME"))state=1;
    else if(*in=='D'){
     char*p=in+1;next=0;
     while(*p>='0'&&*p<='9'&&next<100000000)next=next*10+*p++-'0';
-    if(*p==':'&&decode(p+1,&copyNet)){changed=1;state=1;}
+    if(next>0&&next>=seq&&*p==':'&&decode(p+1,&copyNet)){changed=1;state=1;}
    }
   }
   enter();
@@ -92,8 +98,20 @@ static D worker(H unused){
    if(changed){seq=next;memcpy(&received,&copyNet,sizeof received);seen++;}
   }
   leave();
-  if(state){wait=m==1?4000:state==2?1500:450;delay=500;}
-  else {wait=delay;if(delay<8000)delay*=2;}
+  if(state!=1)seq=0;
+  if(!state)disconnect();
+  wait=retry(&delay,state,m==1);
+  // Coalesce host changes during outages without skipping backoff.
+  if(!state&&m==1){
+   U until=GetTickCount64()+wait;
+   for(;;){
+    U now=GetTickCount64();if(now>=until)break;
+    WaitForSingleObject(wake,(D)(until-now));
+    enter();int changedSession=g!=generation;leave();
+    if(changedSession)break;
+   }
+   wait=0;
+  }
  }
  return 0;
 }

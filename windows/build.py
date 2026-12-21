@@ -14,4 +14,13 @@ with tempfile.TemporaryDirectory() as d:
   archives.append(path+'.a')
  flags='-fexec-charset=WINDOWS-1252 -std=c11 -O2 -Wall -Wextra -Werror -Wno-unused-parameter -fshort-wchar -mabi=ms -mno-red-zone -fno-ident -fno-asynchronous-unwind-tables -fno-stack-protector -fno-jump-tables -fno-tree-switch-conversion -ffreestanding -fpie -fno-merge-constants -Wframe-larger-than=3000'.split()
  subprocess.run(['gcc',*flags,'-c','main.c','-o',d+'/main.o'],check=True)
- subprocess.run(['ld','-mi386pep','--no-insert-timestamp','--subsystem','windows:6.02','--nxcompat','--dynamicbase','--high-entropy-va','-e','start','-s',d+'/main.o',*archives,'-o','../Eido Analyser.exe'],check=True)
+ from resources import resources
+ rva=0
+ for attempt in range(2):
+  open(d+'/res.bin','wb').write(resources(rva))
+  subprocess.run(['as','-o',d+'/res.o'],input=f'.section .rsrc,"a"\n.incbin "{d}/res.bin"\n',text=True,check=True)
+  subprocess.run(['ld','-mi386pep','--no-insert-timestamp','--subsystem','windows:6.02','--nxcompat','--dynamicbase','--high-entropy-va','-e','start','-s',d+'/main.o',d+'/res.o',*archives,'-o','../Eido Analyser.exe'],check=True)
+  sections=subprocess.check_output(['objdump','-p','../Eido Analyser.exe'],text=True)
+  addr=int(re.search(r'Entry 2 ([0-9a-f]+)',sections)[1],16)
+  if attempt:assert addr and addr==rva
+  rva=addr

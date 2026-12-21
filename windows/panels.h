@@ -9,7 +9,13 @@ static char *caption(int id){
  case 4:return joining||hosting?T("Annuler","Cancel"):T("Quitter","Leave session");
  case 5:return shown?T("Masquer l'overlay","Hide overlay"):T("Afficher l'overlay","Show overlay");
  case 6:return english?"English":"Français";
- case 7:return theme?T("Violet","Violet"):T("Jade","Jade");
+ case 7:return theme==1?T("Aurore","Aurora"):theme==2?T("Crépuscule","Dusk"):theme==3?"Orokin":theme==4?T("Ambre","Amber"):"Cetus";
+ case 22:return advanced?T("Général","General"):T("Options","Options");
+ case 23:return autoNight?T("Activé","On"):T("Désactivé","Off");
+ case 24:return toTray?T("Activé","On"):T("Désactivé","Off");
+ case 25:return diagnostics?T("Activé","On"):T("Désactivé","Off");
+ case 26:return T("Vérifier les mises à jour","Check for updates");
+ case 27:return summary?T("Voir les runs","Show runs"):T("Bilan de nuit","Night summary");
  case 8:return site?"48.099 s":"48.109 s";
  case 9:return "<";
  case 10:return ">";
@@ -36,10 +42,14 @@ static void place(int id,int x,int y,int width){
 }
 static void controls(void){
  int l=left();
- for(int i=1;i<=21;i++)ShowWindow(buttons[i],0);
+ for(int i=1;i<=27;i++)ShowWindow(buttons[i],0);
  ShowWindow(box,0);ShowWindow(sourceBox,0);
  if(preferences){
-  place(18,568,22,126);
+  place(18,568,22,126);place(22,428,22,126);
+  if(advanced){
+   place(23,42,150,194);place(24,264,150,194);place(25,486,150,194);
+   place(26,42,449,244);return;
+  }
   place(6,42,150,194);place(7,264,150,194);place(8,486,150,194);
   place(19,42,262,194);place(12,264,262,194);place(13,486,262,194);
   place(20,486,320,194);place(5,42,320,194);
@@ -58,7 +68,8 @@ static void controls(void){
   place(5,l+16,mode==1?213:211,mode==1?208:local||mode?310:634);
   if(mode||local)place(17,l+(mode==1?236:338),mode==1?213:211,mode==1?206:312);
  }
- if(!compact&&hist.count>1)for(int i=9;i<=11;i++)place(i,24+(i-9)*52,603,i==11?112:43);
+ if(!compact&&hist.count)place(27,684,603,188);
+ if(!compact&&!summary&&hist.count>1)for(int i=9;i<=11;i++)place(i,24+(i-9)*52,603,i==11?112:43);
  EnableWindow(buttons[1],canRead);EnableWindow(buttons[2],canRead&&netok);EnableWindow(buttons[3],netok);
  EnableWindow(buttons[9],hist.count>1&&view!=0);
  EnableWindow(buttons[10],view>=0&&view<hist.count-1);
@@ -72,17 +83,41 @@ static void roundBox(H dc,int x,int y,int w,int h,D fill,D edge){
  RoundRect(dc,x,y,x+w,y+h,14,14);
  SelectObject(dc,prevBrush);SelectObject(dc,prevPen);DeleteObject(brush);DeleteObject(pen);
 }
-#define SURFACE (theme?0x30222b:0x261c16)
-#define EDGE (theme?0x594255:0x45352b)
+
 static void panelText(H dc,int x,int y,char*s){label(dc,x,y,tiny,DIM,s);}
 static void paintPreferences(H dc){
  label(dc,28,21,big,WHITE,T("Réglages","Settings"));
- panelText(dc,29,60,T("Les changements s'appliquent immédiatement.","Changes apply immediately."));
+ panelText(dc,29,60,persistError?T("Échec de sauvegarde","Save failed"):T("Préférences enregistrées localement","Preferences saved locally"));
+ if(advanced){
+  roundBox(dc,26,91,670,117,SURFACE,EDGE);
+  panelText(dc,42,115,T("Bilan à l'aube","Summary at dawn"));
+  panelText(dc,264,115,T("Réduire près de l'horloge","Minimize to tray"));
+  panelText(dc,486,115,T("Journal local","Local diagnostics"));
+  roundBox(dc,26,218,670,166,SURFACE,EDGE);
+  label(dc,42,235,medium,WHITE,T("Connexion","Connection"));
+  panelText(dc,42,271,T("Reconnexion automatique · Le dernier état reste visible pendant la coupure.","Auto reconnect · Last timings stay visible while offline."));
+  panelText(dc,42,299,T("8 événements en mémoire · Effacés à la fermeture ou à la désactivation.","8 events in memory · Cleared on exit or when disabled."));
+  int x=42;
+  for(int i=7;i>=0;i--){
+   D e=(events>>(i*4))&15;if(!e)continue;
+   label(dc,x,336,tiny,e==1?OK:GOLD,e==1?"Online":e==2?"Offline":e==3?"Retry":"Stop");x+=78;
+  }
+  roundBox(dc,26,397,670,160,SURFACE,EDGE);
+  panelText(dc,42,414,T("Version installée · 0.5.0 beta","Installed version · 0.5.0 beta"));
+  char lineText[96];
+  enter();
+  if(!checking&&update==2)sprintf(lineText,"GitHub   %s",latest);
+  else sprintf(lineText,"%s",checking?T("Vérification...","Checking..."):update==1?T("À jour","Up to date"):update<0?T("GitHub indisponible","GitHub unavailable"):"");
+  leave();
+  label(dc,307,459,font,WHITE,lineText);
+  panelText(dc,42,510,T("GitHub sur demande uniquement · Aucun téléchargement automatique.","GitHub on request only · No automatic downloads."));
+  return;
+ }
  roundBox(dc,26,91,670,117,SURFACE,EDGE);
  panelText(dc,42,115,T("Langue","Language"));panelText(dc,264,115,T("Thème","Theme"));
  panelText(dc,486,115,T("Décalage du capshot","Capshot offset"));
  roundBox(dc,26,218,670,161,SURFACE,EDGE);
- panelText(dc,42,234,T("Compteur de Cetus","Cetus countdown"));
+ panelText(dc,42,234,T("Aube dans l'overlay","Overlay dawn timer"));
  panelText(dc,264,234,T("Opacité du texte","Text opacity"));
  panelText(dc,486,234,T("Position de l'overlay","Overlay position"));
  roundBox(dc,26,390,670,72,SURFACE,EDGE);
@@ -116,10 +151,33 @@ static void sessionPanel(H dc,int l){
  }else{
   label(dc,l+16,108,medium,WHITE,mode==2?T("Session partagée","Shared session"):local?T("Chasse solo","Solo hunt"):T("Chasse aux Eidolons","Eidolon hunt"));
  }
- if(compact){
+ if(notice&&compact&&!joining&&!hosting){
+  label(dc,l,298,font,notice==1?OK:GOLD,notice==1?T("Connexion rétablie","Connection restored"):T("Connexion perdue · Nouvelle tentative...","Disconnected · Retrying..."));
+ }else if(compact){
   label(dc,l,298,font,WHITE,T("Lecture seule   /   EE.log","Read-only   /   EE.log"));
   panelText(dc,l,325,mode==2?T("Client : aucun fichier de jeu ouvert.","Client mode opens no game files."):
    T("Seul EE.log est lu pour les temps. Aucune modification du jeu.","Only EE.log is read for timings. No game files are modified."));
   panelText(dc,l,349,T("Outil non officiel. Utilisation à tes risques.","Unofficial tool. Use at your own risk."));
  }
+}
+static void paintSummary(H dc){
+ Summary s=summarize(&hist);
+ char lineText[100];
+ roundBox(dc,24,286,848,306,SURFACE,EDGE);
+ label(dc,48,302,big,WHITE,T("Bilan de nuit","Night summary"));
+ sprintf(lineText,"%d / %d   %s",s.full,s.attempts,T("runs complètes","full runs"));
+ label(dc,578,310,medium,OK,lineText);
+ for(int j=0;j<3;j++){
+  int x=48+274*j;
+  panelText(dc,x,361,name(j));
+  sprintf(lineText,"%d   %s",s.caps[j],s.caps[j]==1?"capture":"captures");
+  label(dc,x,384,medium,WHITE,lineText);
+ }
+ rect(dc,48,430,796,1,EDGE);
+ panelText(dc,48,451,T("Meilleur temps","Best real time"));
+ panelText(dc,322,451,T("Temps moyen","Average real time"));
+ panelText(dc,596,451,T("Runs incomplètes","Incomplete runs"));
+ label(dc,48,475,big,GOLD,fmt(s.best));label(dc,322,475,big,WHITE,fmt(s.average));
+ sprintf(lineText,"%d",s.attempts-s.full);label(dc,596,475,big,WHITE,lineText);
+ panelText(dc,48,543,T("Dernière nuit disponible · Temps calculés sur les triples captures uniquement.","Latest available night · Times include triple captures only."));
 }
