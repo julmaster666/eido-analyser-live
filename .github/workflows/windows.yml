@@ -24,8 +24,8 @@ jobs:
           cmp first.exe "Eido Analyser.exe"
           python3 windows/update_fixture.py
           cd downloads
-          sha256sum -c Eido-Analyser-0.6-Windows-x64.zip.sha256
-          unzip -q Eido-Analyser-0.6-Windows-x64.zip
+          sha256sum -c Eido-Analyser-0.7-Windows-x64.zip.sha256
+          unzip -q Eido-Analyser-0.7-Windows-x64.zip
           sha256sum -c SHA256SUMS
           cmp EidoAnalyser.exe "Eido Analyser.exe"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -36,7 +36,7 @@ jobs:
             UpdateFixture.exe
             downloads/Eido Analyser.exe
             downloads/*.zip.sha256
-            downloads/Eido-Analyser-0.6-Windows-x64.zip
+            downloads/Eido-Analyser-0.7-Windows-x64.zip
   smoke:
     needs: build
     strategy:
@@ -84,19 +84,29 @@ jobs:
             if ($p.HasExited -or !$p.Responding -or $p.MainWindowTitle -ne 'Eido Analyser') { throw 'Startup failed' }
             $window = $p.MainWindowHandle
             if ([UI]::Text($window,18) -ne 'Settings') { throw 'Default locale' }
-            foreach ($id in 18,7,7,6,6,19,19,22,23,23,24,24,25,25,22,18,3,21,4,2,4,1,17,27,27,17,5,5) {
+            foreach ($id in 18,7,7,6,6,19,19,30,32,22,23,23,24,24,25,25,30,32,18,3,21,4,2,4,1,17,27,27,17,5,5) {
               $button = [UI]::GetDlgItem($window,$id)
               if (!$button -or ![UI]::IsWindowVisible($button)) { throw "Missing control $id" }
               [UI]::SendMessage($button,245,0,0) | Out-Null
               if ($id -eq 3 -and ([UI]::Text($window,21) -ne 'Confirm' -or [UI]::Text($window,15) -ne 'Paste code')) { throw 'Join UI' }
               if ($id -eq 2 -and [UI]::Text($window,21) -ne 'Start hosting') { throw 'Host UI' }
-              if ($id -eq 18 -and [UI]::IsWindowVisible([UI]::GetDlgItem($window,51)) -and [UI]::Text($window,51) -ne $file) { throw 'Log path mismatch' }
+              if ($id -eq 30 -and (![UI]::IsWindowVisible([UI]::GetDlgItem($window,51)) -or [UI]::Text($window,51) -ne $file)) { throw 'Log path mismatch' }
             }
             Start-Sleep -Seconds 1
             if (![UI]::IsWindowEnabled([UI]::GetDlgItem($window,9))) { throw "Replay unavailable" }
             $options = Get-ItemPropertyValue 'HKCU:\Software\EidoAnalyser' Options
             if ($options.Length -ne 48 -or $options[8] -ne 2) { throw 'Preference storage' }
             if ((Get-FileHash $file).Hash -ne $hash) { throw "Log changed" }
+            1..16 | ForEach-Object {
+              [UI]::SendMessage([UI]::GetDlgItem($window,5),245,0,0) | Out-Null
+            }
+            [UI]::SendMessage([UI]::GetDlgItem($window,17),245,0,0) | Out-Null
+            Move-Item $file "$file.old"
+            Start-Sleep -Milliseconds 400
+            "1.000 Script [Info]: TeralystEncounter.lua: Starting Teralyst Encounter" | Set-Content -Encoding ascii $file
+            Start-Sleep -Milliseconds 500
+            $p.Refresh()
+            if ($p.HasExited -or !$p.Responding -or [UI]::IsWindowEnabled([UI]::GetDlgItem($window,9))) { throw 'Log rotation' }
           } finally {
             if (!$p.HasExited) { $p.CloseMainWindow() | Out-Null }
           }
@@ -116,13 +126,13 @@ jobs:
                 Write-Host $test.MainWindowTitle ([UI]::Text($w,29))
               }
               Get-ChildItem | Select-Object Name,Length | Out-Host
-              if (!(Test-Path '.\UpdateFixture.exe.0.6.0-beta.bak')) { throw 'No backup' }
+              if (!(Test-Path '.\UpdateFixture.exe.0.7.0-beta.bak')) { throw 'No backup' }
               if ((Get-FileHash '.\UpdateFixture.exe').Hash -ne (Get-FileHash '.\downloads\Eido Analyser.exe').Hash) { throw 'Replacement mismatch' }
             } finally { if (!$test.HasExited) { $test.CloseMainWindow() | Out-Null } }
           }
   publish:
     needs: smoke
-    if: github.repository == 'julmaster666/eido-analyser-live' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Release Eido Analyser 0.6 beta'
+    if: github.repository == 'julmaster666/eido-analyser-live' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Release Eido Analyser 0.7 beta'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -134,13 +144,13 @@ jobs:
         env:
           GH_REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
-          ASSET: Eido-Analyser-0.6-Windows-x64.zip
-          TAG: v0.6.0-beta
+          ASSET: Eido-Analyser-0.7-Windows-x64.zip
+          TAG: v0.7.0-beta
         run: |
           cd downloads
           sha256sum -c "$ASSET.sha256"
           EXEHASH=$(sha256sum 'Eido Analyser.exe' | cut -d' ' -f1)
-          gh release create "$TAG" "$ASSET" "$ASSET.sha256" --draft --prerelease --target "$GITHUB_SHA" --title "Eido Analyser 0.6 beta" --notes "Windows x64, unsigned portable beta. Manual download and installation, optional startup check, backup and restart. EXE-SHA256=$EXEHASH SHA-256: $(cut -d' ' -f1 "$ASSET.sha256")"
+          gh release create "$TAG" "$ASSET" "$ASSET.sha256" --draft --prerelease --target "$GITHUB_SHA" --title "Eido Analyser 0.7 beta" --notes "Windows x64, unsigned portable beta. Four-line Eidolon overlay, live preview, themed title bar and Privacy & Security settings. EXE-SHA256=$EXEHASH SHA-256: $(cut -d' ' -f1 "$ASSET.sha256")"
           gh release download "$TAG" --pattern "$ASSET" --dir verify
           cmp "$ASSET" "verify/$ASSET"
           gh release edit "$TAG" --draft=false --prerelease

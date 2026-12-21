@@ -2,7 +2,7 @@
 #include "../timing.h"
 #include "tail.h"
 #include "net.h"
-static H win,hud,inst,box,buttons[30],font,big,mono;
+static H win,hud,inst,box,buttons[35],font,big,mono;
 static int local,english=1,site,theme,shown,alpha=255,locked,view=-1,lastSeen,netok;
 static int state,rtt,pendingSummary;
 static char info[200];
@@ -47,22 +47,36 @@ static H tiny,medium;
 static U copied;
 static int copiedId,compact=1,joining,canRead,showClock=1;
 #include "desktop.h"
+#include "overlay.h"
+#include "chrome.h"
 #include "panels.h"
 typedef struct {D type,id,item,action,flags;H child,dc;int r[4];U data;} DrawItem;
 static void button(DrawItem*b){
  int i=b->id,w=b->r[2],h=b->r[3],down=b->flags&1,disabled=b->flags&4;
  int active=(i==5&&shown)||(i==13&&locked)||(i==19&&showClock)||(i==23&&autoNight)||(i==24&&toTray)||(i==25&&diagnostics);
+ active|=(preferences&&((i==32&&!advanced&&!privacy)||(i==22&&advanced)||(i==30&&privacy)));
+ if(i>=33){
+  rect(b->dc,0,0,w,h,mix(SURFACE,i==34?0x405bee:OK,amount[i]));
+  symbol(b->dc,i,w/2,h/2,WHITE);return;
+ }
  int primary=(i==2&&!disabled)||i==14||i==21;
- D fill=down?DIM:primary?OK:PANEL;
+ D fill=down?DIM:primary?mix(OK,WHITE,amount[i]):mix(PANEL,EDGE,amount[i]);
  rect(b->dc,0,0,w,h,(i==18||i==9||i==10||i==11)?BASE:SURFACE);
  roundBox(b->dc,0,0,w,h,fill,(b->flags&16)?WHITE:primary||active?OK:EDGE);
  SelectObject(b->dc,font);SetBkMode(b->dc,1);
  SetTextColor(b->dc,primary||down?BASE:active?OK:disabled?0x8c7967:WHITE);
- DrawTextA(b->dc,caption(i),-1,b->r,1|4|32);
+ int r[]={0,0,w,h};
+ if(i==18||i==30||i==5){symbol(b->dc,i,17,h/2,active?OK:WHITE);r[0]=21;}
+ DrawTextA(b->dc,caption(i),-1,r,1|4|32);
 }
-#include "overlay.h"
+
 static void paint(H w,H dc){
  SetBkMode(dc,1);rect(dc,0,0,960,730,BASE);
+ rect(dc,0,0,960,35,SURFACE);rect(dc,0,35,960,1,EDGE);
+ DrawIconEx(dc,14,7,appIcon,21,21,0,NULL,3);
+ label(dc,46,8,tiny,WHITE,"Eido Analyser");
+ label(dc,151,8,tiny,DIM,VERSION);
+ SetViewportOrgEx(dc,0,36,NULL);
  int ix=view<0||view>=hist.count?hist.count-1:view,l=left();
  char s[400];
  if(preferences){paintPreferences(dc);return;}
@@ -110,7 +124,7 @@ static void draw(H w){
  U ps[16];int r[4]={0};H target=BeginPaint(w,ps);
  GetClientRect(w,r);H dc=CreateCompatibleDC(target),bmp=CreateCompatibleBitmap(target,r[2],r[3]);
  if(dc&&bmp){
-  H old=SelectObject(dc,bmp);paint(w,dc);BitBlt(target,0,0,r[2],r[3],dc,0,0,0xcc0020);SelectObject(dc,old);
+  H old=SelectObject(dc,bmp);paint(w,dc);SetViewportOrgEx(dc,0,0,NULL);BitBlt(target,0,0,r[2],r[3],dc,0,0,0xcc0020);SelectObject(dc,old);
  }else paint(w,target);
  if(bmp)DeleteObject(bmp);
  if(dc)DeleteDC(dc);
@@ -199,7 +213,14 @@ static void copyCode(void){
  if(mem)GlobalFree(mem);
 }
 static void action(int id){
- if(id==18){advanced=!preferences&&available();preferences=!preferences;sizeWindow();controls();redraw();if(joining&&!preferences)SetFocus(box);return;}
+ if(id==34){SendMessageA(win,16,0,0);return;}
+ if(id==33){ShowWindow(win,6);return;}
+ if(id==31&&preferences&&privacy){
+  if(ShellExecuteW(win,L("open"),L("https://github.com/julmaster666/eido-analyser-live"),NULL,NULL,1)<=32)
+   MessageBoxA(win,"https://github.com/julmaster666/eido-analyser-live","GitHub",64);
+  return;
+ }
+ if(id==18){privacy=0;advanced=!preferences&&!mode&&!local&&available();preferences=!preferences;sizeWindow();controls();redraw();if(joining&&!preferences)SetFocus(box);return;}
  if(id==15&&joining){SetFocus(box);SendMessageA(box,177,0,-1);SendMessageA(box,0x302,0,0);badCode=0;redraw();return;}
  if(id==3||id==2){
   if(mode||preferences)return;
@@ -256,7 +277,7 @@ static void action(int id){
  else if(id==17){compact=!compact;sizeWindow();}
  else if(id==19)showClock=!showClock;
  else if(id==20)SetWindowPos(hud,NULL,40,40,0,0,5);
- else if(id==22)advanced=!advanced;
+ else if(id==22||id==30||id==32){advanced=id==22;privacy=id==30;}
  else if(id==23)autoNight=!autoNight;
  else if(id==24)toTray=!toTray;
  else if(id==25){diagnostics=!diagnostics;events=0;}
@@ -282,17 +303,31 @@ static I proc(H w,D msg,U wp,I lp){
  if((msg==0x133||msg==0x138)&&((H)lp==box||(H)lp==sourceBox)){
   SetTextColor((H)wp,WHITE);SetBkColor((H)wp,0x1d1410);return (I)fieldBrush;
  }
- if(msg==43&&wp>0&&wp<=29){button((DrawItem*)lp);return 1;}
+ if(msg==43&&wp>0&&wp<=34&&lp&&((DrawItem*)lp)->id==wp){button((DrawItem*)lp);return 1;}
  if(msg==20)return 1;
  if(w==hud&&msg==132)return locked?-1:2;
  if(msg==16){if(w==win){if(hidden)tray(2);ExitProcess(0);}else{shown=0;ShowWindow(w,0);controls();}return 0;}
- if(msg==275){tick();return 0;}
- if(msg==273&&wp>0&&wp<=29){action((int)wp);return 0;}
+ if(w==win&&msg==132){
+  int bounds[4];if(GetWindowRect(win,bounds)){
+   int y=(short)(lp>>16)-bounds[1],x=(short)lp-bounds[0];
+   if(y>=0&&y<35&&x<bounds[2]-bounds[0]-88)return 2;
+  }
+ }
+ if(msg==275&&w==win){
+  if(wp==2)animate();
+  else if(wp==3){
+   if(!shown||!reveal||GetTickCount64()-reveal>=140){reveal=0;KillTimer(win,3);}
+   if(shown)renderHud();
+  }else if(wp==1)tick();
+  return 0;
+ }
+ if(w==win&&msg==273&&wp>0&&wp<=34&&lp&&(H)lp==buttons[wp]){action((int)wp);return 0;}
  return DefWindowProcA(w,msg,wp,lp);
 }
 static void btn(int id,int x,int y,int width){
  H b=CreateWindowExA(0,"BUTTON",caption(id),0x4001000b,x,y,width,35,win,(H)(I)id,inst,NULL);
- buttons[id]=b;SendMessageA(b,0x30,(U)font,1);
+ if(!b)ExitProcess(5);
+ buttons[id]=b;originals[id]=(H)SetWindowLongPtrA(b,-4,(I)hoverProc);SendMessageA(b,0x30,(U)font,1);
 }
 static H makefont(int px,int weight,char*face){return CreateFontA(-px,0,0,0,weight,0,0,0,1,0,0,5,0,face);}
 void start(void){
@@ -303,21 +338,23 @@ void start(void){
  struct {D style;I(*proc)(H,D,U,I);int a,b;H inst,icon,cursor,brush;char*menu,*name;}wc={0,proc,0,0,inst,appIcon,LoadCursorA(NULL,(H)32512),NULL,NULL,"EidoLive"};
  if(!RegisterClassA(&wc))ExitProcess(1);
  medium=makefont(21,600,"Segoe UI");tiny=makefont(14,500,"Segoe UI");font=makefont(16,500,"Segoe UI");big=makefont(27,650,"Segoe UI");mono=makefont(18,600,"Consolas");
- win=CreateWindowExA(0,wc.name,"Eido Analyser",0x02ca0000,36,15,738,428,NULL,NULL,inst,NULL);
+ win=CreateWindowExA(0,wc.name,"Eido Analyser",0x820a0000,36,15,738,428,NULL,NULL,inst,NULL);
  hud=CreateWindowExA(0x08080088,wc.name,"Eido Overlay",0x80000000,40,40,HW,HH,NULL,NULL,inst,NULL);
  if(!win||!hud)ExitProcess(2);
  hudFont=CreateFontA(-20,0,0,0,700,0,0,0,1,0,0,4,0,"Segoe UI");
+ hudDigits=CreateFontA(-17,0,0,0,700,0,0,0,1,0,0,4,0,"Consolas");
  hudSmall=CreateFontA(-17,0,0,0,700,0,0,0,1,0,0,4,0,"Segoe UI");
  wake=CreateEventA(NULL,0,0,NULL);
  H thread=wake?CreateThread(NULL,0,worker,NULL,0,NULL):NULL;
  if(thread){netok=1;CloseHandle(thread);}
- for(int i=1;i<=29;i++)btn(i,0,0,10);
+ for(int i=1;i<=34;i++)btn(i,0,0,10);
  D dark=1;DwmSetWindowAttribute(win,20,&dark,sizeof dark);
  fieldBrush=CreateSolidBrush(0x1d1410);
  sourceBox=CreateWindowExA(0,"EDIT","",0x40010880,0,0,10,30,win,(H)51,inst,NULL);
  SendMessageA(sourceBox,48,(U)font,1);
  box=CreateWindowExA(0,"EDIT","",0x40010080,0,0,10,30,win,(H)50,inst,NULL);
  SendMessageA(box,48,(U)mono,1);SendMessageA(box,197,120,0);
+ if(!box||!sourceBox||!fieldBrush)ExitProcess(6);
  prefs(0);if(autoCheck)checkNow(0);canRead=prepare();if(canRead)SetWindowTextW(sourceBox,path);else SetWindowTextA(sourceBox,"%LOCALAPPDATA%\\Warframe\\EE.log");controls();tick();ShowWindow(win,1);SetTimer(win,1,125,NULL);
  U message[12];while(GetMessageA(message,NULL,0,0)>0){
   if((D)message[1]==256&&message[2]==27&&(joining||hosting||preferences)){action(preferences?18:4);continue;}

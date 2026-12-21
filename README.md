@@ -1,6 +1,6 @@
 # Eido Analyser
 
-[Download Eido Analyser 0.6 beta · Windows x64](https://github.com/julmaster666/eido-analyser-live/raw/refs/heads/main/downloads/Eido-Analyser-0.6-Windows-x64.zip)
+[Download Eido Analyser 0.7 beta · Windows x64](https://github.com/julmaster666/eido-analyser-live/raw/refs/heads/main/downloads/Eido-Analyser-0.7-Windows-x64.zip)
 
 Extract the ZIP and open `Eido Analyser.exe`. Portable, unsigned beta. No administrator rights required.
 
@@ -19,7 +19,8 @@ Local history lasts until stop, log rotation or exit. Squad names stay local. A 
 - **Settings → Options** controls the summary at dawn, minimize to tray, diagnostics and update checks. **Check for updates** shows the installed and published versions, including betas. Startup checks are off by default. Checks contact api.github.com without the session code or log.
 - **Download** fetches the portable EXE from raw.githubusercontent.com at the release tag. The app compares SHA-256 against the GitHub release notes. Both come from the same repository. This detects corruption but is not a publisher signature.
 - **Install** is available outside hunts after leaving the session. Use a writable local folder. The app keeps the previous EXE alongside the new one with a versioned .bak suffix. Close and reopen manually. No elevation or automatic execution. If interrupted during replacement, restore the backup by renaming it to the original filename.
-- The overlay shows the latest split for the current Eidolon, run number and optional dawn countdown. Connection warnings replace the countdown.
+- **Settings → General** previews the overlay without Warframe. Each Eidolon replaces the previous one. Water, limb breaks and capshot stay visible together with the run number and optional dawn timer. Reconnection stays in the main window.
+- **Settings → Privacy & Security** lists the local log path, active connection, data sharing, app version and source link. The reader requires a local fixed drive and rejects reparse points on the Warframe folder and EE.log.
 - On network failure, retries back off from 0.5 to 8 seconds. Clients request the full available window after a disconnect. The host must still have the data.
 - Display preferences use HKCU\\Software\\EidoAnalyser. Diagnostics retain eight connection events in memory only. No account, admin rights, injection or input automation. The relay sees connection metadata and numeric records. Keep the session code private.
 

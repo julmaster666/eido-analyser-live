@@ -1,3 +1,4 @@
+static int privacy;
 static int preferences,hosting,badCode;
 static H fieldBrush,sourceBox;
 static char opacity[24];
@@ -10,7 +11,12 @@ static char *caption(int id){
  case 5:return shown?T("Masquer l'overlay","Hide overlay"):T("Afficher l'overlay","Show overlay");
  case 6:return english?"English":"Français";
  case 7:return theme==1?T("Aurore","Aurora"):theme==2?T("Crépuscule","Dusk"):theme==3?"Orokin":theme==4?T("Ambre","Amber"):"Cetus";
- case 22:return advanced?T("Général","General"):T("Options","Options");
+ case 22:return "Options";
+ case 30:return T("Confidentialité et sécurité","Privacy && Security");
+ case 31:return T("Code source GitHub","GitHub source");
+ case 32:return T("Général","General");
+ case 33:return T("Réduire","Minimize");
+ case 34:return T("Fermer","Close");
  case 23:return autoNight?T("Activé","On"):T("Désactivé","Off");
  case 24:return toTray?T("Activé","On"):T("Désactivé","Off");
  case 25:return diagnostics?T("Activé","On"):T("Désactivé","Off");
@@ -28,7 +34,7 @@ static char *caption(int id){
  case 15:return T("Coller","Paste code");
  case 16:return T("Reconnecter","Reconnect");
  case 17:return compact?T("Statistiques","Statistics"):T("Réduire","Collapse");
- case 18:return preferences?T("Terminé","Done"):available()?T("Mise à jour","Update"):T("Réglages","Settings");
+ case 18:return preferences?T("Terminé","Done"):available()&&!mode&&!local?T("Mise à jour","Update"):T("Réglages","Settings");
  case 19:return showClock?T("Activé","On"):T("Désactivé","Off");
  case 20:return T("Replacer","Reset position");
  case 21:return hosting?T("Créer la session","Start hosting"):T("Confirmer","Confirm");
@@ -39,15 +45,21 @@ static int left(void){return preferences||compact?28:112;}
 static void place(int id,int x,int y,int width){
  H b=id?buttons[id]:box;
  if(id)SetWindowTextA(b,caption(id));
- SetWindowPos(b,NULL,x,y,width,id?40:32,0x54);
+ SetWindowPos(b,NULL,x,y+36,width,id?40:32,0x54);
  InvalidateRect(b,NULL,0);
 }
 static void controls(void){
  int l=left();
- for(int i=1;i<=29;i++)ShowWindow(buttons[i],0);
+ for(int i=1;i<=32;i++)ShowWindow(buttons[i],0);
+ int width=preferences||compact?738:912;
+ for(int i=33;i<=34;i++)SetWindowPos(buttons[i],NULL,width-44*(35-i),0,44,35,0x54);
  ShowWindow(box,0);ShowWindow(sourceBox,0);
  if(preferences){
-  place(18,568,22,126);place(22,428,22,126);
+  place(32,26,22,115);place(22,149,22,116);place(30,273,22,249);place(18,568,22,126);
+  if(privacy){
+   SetWindowPos(sourceBox,NULL,42,183,638,30,0x54);
+   place(31,477,501,204);return;
+  }
   if(advanced){
    place(23,42,150,194);place(24,264,150,194);place(25,486,150,194);
    place(26,42,451,231);place(28,281,451,203);
@@ -62,7 +74,7 @@ static void controls(void){
   place(19,42,262,194);place(12,264,262,194);place(13,486,262,194);
   place(20,486,320,194);place(5,42,320,194);
   if(mode)place(16,264,320,194);
-  SetWindowPos(sourceBox,NULL,42,419,638,30,0x54);
+
   return;
  }
  place(18,l+540,25,126);
@@ -94,8 +106,26 @@ static void roundBox(H dc,int x,int y,int w,int h,D fill,D edge){
 
 static void panelText(H dc,int x,int y,char*s){label(dc,x,y,tiny,DIM,s);}
 static void paintPreferences(H dc){
- label(dc,28,21,big,WHITE,T("Réglages","Settings"));
- panelText(dc,29,60,persistError?T("Échec de sauvegarde","Save failed"):T("Préférences enregistrées localement","Preferences saved locally"));
+ if(privacy){
+  roundBox(dc,26,91,670,108,SURFACE,EDGE);
+  label(dc,42,104,font,WHITE,T("Accès au jeu","Game access"));
+  panelText(dc,42,125,mode==2?T("Client · Aucun fichier de jeu ouvert","Client · No game files open"):
+    local?(fileState?T("EE.log · Lecture seule","EE.log · Read-only"):T("EE.log indisponible","EE.log unavailable")):T("Lecture inactive","Not reading"));
+  roundBox(dc,26,209,670,160,SURFACE,EDGE);
+  label(dc,42,222,font,OK,info);
+  panelText(dc,42,252,T("Solo hors ligne · Aucune donnée de chasse envoyée.","Offline solo · No hunt data sent."));
+  panelText(dc,42,275,T("Hôte · Temps et résultats de 16 runs maximum. Aucun pseudo ni ligne brute.","Host · Timings and results for up to 16 runs. No names or raw log lines."));
+  panelText(dc,42,298,T("Client · Code et numéro de révision. Toute personne avec le code peut consulter.","Client · Code and revision number. Anyone with the code can view results."));
+  panelText(dc,42,321,T("Relais HTTPS · eido-analyser.onrender.com · Adresse IP visible du serveur.","HTTPS relay · eido-analyser.onrender.com · Server sees your IP address."));
+  panelText(dc,42,344,T("Aucun accès à la mémoire du jeu. Aucune automatisation.","No game memory access or gameplay automation."));
+  roundBox(dc,26,379,670,174,SURFACE,EDGE);
+  panelText(dc,42,391,T("Préférences dans le registre Windows · Diagnostics facultatifs en mémoire.","Windows registry preferences · Optional in-memory diagnostics."));
+  panelText(dc,42,414,autoCheck?T("GitHub au démarrage et sur demande · Aucun journal transmis.","GitHub on startup and on request · No game logs sent."):T("GitHub sur demande uniquement · Aucun journal transmis.","GitHub only on request · No game logs sent."));
+  panelText(dc,42,437,T("Installation manuelle · EXE non signé · SHA-256 vérifié avant remplacement.","Manual install · Unsigned EXE · SHA-256 checked before replacement."));
+  panelText(dc,42,460,T("Outil indépendant, non approuvé par Digital Extremes. Utilisation à tes risques.","Unofficial tool. Not endorsed by Digital Extremes. Use at your own risk."));
+  label(dc,42,510,mono,GOLD,"Eido Analyser  " VERSION);return;
+ }
+ panelText(dc,29,66,persistError?T("Échec de sauvegarde","Save failed"):T("Préférences enregistrées localement","Preferences saved locally"));
  if(advanced){
   roundBox(dc,26,91,670,117,SURFACE,EDGE);
   panelText(dc,42,115,T("Bilan à l'aube","Summary at dawn"));
@@ -127,7 +157,7 @@ static void paintPreferences(H dc){
    case READY:statusText=local||mode?T("SHA-256 vérifié · Quitte la session avant installation.","SHA-256 verified · Leave the session before installing."):T("SHA-256 vérifié · Installer remplace l'EXE et conserve une sauvegarde.","SHA-256 verified · Install replaces the EXE and keeps a backup.");break;
    case INSTALLED:statusText=T("Installation terminée · Ferme puis relance Eido Analyser.","Installed · Close and reopen Eido Analyser.");break;
    case WRITE_ERROR:statusText=T("Échec · Vérifie les droits du dossier et les fichiers .new et .bak.","Failed · Check folder permissions and existing .new or .bak files.");break;
-   case RESTORE_ERROR:statusText=T("Restauration manuelle requise · Ancien EXE dans .0.6.0-beta.bak","Manual recovery required · Original saved as .0.6.0-beta.bak");break;
+   case RESTORE_ERROR:statusText=T("Restauration manuelle requise · Ancien EXE dans .0.7.0-beta.bak","Manual recovery required · Original saved as .0.7.0-beta.bak");break;
   }
   panelText(dc,42,510,statusText);
   return;
@@ -139,20 +169,17 @@ static void paintPreferences(H dc){
  panelText(dc,42,234,T("Aube dans l'overlay","Overlay dawn timer"));
  panelText(dc,264,234,T("Opacité du texte","Text opacity"));
  panelText(dc,486,234,T("Position de l'overlay","Overlay position"));
- roundBox(dc,26,390,670,72,SURFACE,EDGE);
- panelText(dc,42,396,mode==2?T("Chemin local · inutilisé en mode client","Local path · unused in client mode"):
-   local?(fileState?T("Fichier lu · lecture seule","Reading · read-only"):T("Fichier introuvable","Log unavailable")):
-   T("Chemin du journal · lecture inactive","Log path · not reading"));
- label(dc,29,478,font,WHITE,T("Confidentialité et avertissement","Privacy & disclaimer"));
- panelText(dc,29,506,T("Seul fichier de jeu lu : EE.log. Aucun accès à la mémoire du jeu ni automatisation.","EE.log is the only game file read. No game memory access or automated gameplay."));
- panelText(dc,29,527,T("Hôte : le relais reçoit les temps et résultats, sans pseudos ni lignes du journal.","Hosting sends timings and results to a relay. No names or raw log lines are sent."));
- panelText(dc,29,548,T("Outil indépendant, non approuvé par Digital Extremes. Utilisation à tes risques.","Unofficial tool. Not endorsed by Digital Extremes. Use at your own risk."));
+ roundBox(dc,26,390,670,170,SURFACE,EDGE);
+ panelText(dc,42,403,T("Aperçu de l'overlay  /  exemple","Overlay preview  /  sample"));
+ drawOverlay(dc);
 }
 static void sessionPanel(H dc,int l){
  label(dc,l,16,big,WHITE,"Eido Analyser");label(dc,l,54,font,mode&&state!=1?GOLD:DIM,info);
  D c=phase.day?GOLD:OK;
  label(dc,l+278,20,tiny,c,phase.day?T("NUIT DANS","NIGHT IN"):T("AUBE DANS","DAWN IN"));
- label(dc,l+415,17,medium,WHITE,countdown);
+ label(dc,l+415,17,mono,WHITE,countdown);
+ int frame=(int)((GetTickCount64()/1000)%10);
+ crescent(dc,l+259,29,c,phase.day?18:4+(frame<5?frame:9-frame));
  rect(dc,l+278,48,239,3,PANEL);rect(dc,l+278,48,239*phase.progress/1000,3,c);
  panelText(dc,l+278,55,phase.observed?"Cetus  /  EE.log":T("Cetus  /  Estimation","Cetus  /  Estimate"));
  roundBox(dc,l,92,666,184,SURFACE,EDGE);
@@ -170,7 +197,7 @@ static void sessionPanel(H dc,int l){
  }else{
   label(dc,l+16,108,medium,WHITE,mode==2?T("Session partagée","Shared session"):local?T("Chasse solo","Solo hunt"):T("Chasse aux Eidolons","Eidolon hunt"));
  }
- if(notice&&compact&&!joining&&!hosting){
+ if(phase.day&&notice&&compact&&!joining&&!hosting){
   label(dc,l,298,font,notice==1?OK:GOLD,notice==1?T("Connexion rétablie","Connection restored"):T("Connexion perdue · Nouvelle tentative...","Disconnected · Retrying..."));
  }else if(compact){
   label(dc,l,298,font,WHITE,T("Lecture seule   /   EE.log","Read-only   /   EE.log"));

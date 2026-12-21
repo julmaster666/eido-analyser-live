@@ -1,30 +1,77 @@
 #include "mask.h"
-static H hudFont,hudSmall;
-static void renderHud(void){
- if(!shown||!hud)return;
+static H hudFont,hudSmall,hudDigits;
+static U reveal;
+static int revealX,revealY;
+static void crescent(H dc,int x,int y,D color,int shift){
+ for(int i=-8;i<=8;i++)for(int k=-8;k<=8;k++)
+  if(i*i+k*k<=64&&(i-shift)*(i-shift)+(k+3)*(k+3)>54)SetPixelV(dc,x+i,y+k,color);
+}
+static void drawOverlay(H target){
+ int preview=target!=NULL;
+ if(!preview&&(!shown||!hud))return;
  H dc=CreateCompatibleDC(NULL);if(!dc)return;
  D header[11]={40,HW,(D)-HH,0x200001,0};
  H memory=NULL,bmp=CreateDIBSection(dc,header,0,&memory,NULL,0);
  if(!bmp||!memory){if(bmp)DeleteObject(bmp);DeleteDC(dc);return;}
  H saved=SelectObject(dc,bmp);
+ if(!saved){DeleteObject(bmp);DeleteDC(dc);return;}
  memset(memory,0,HW*HH*4);SetBkMode(dc,1);
- char s[192];
- if(hist.count){
-  Run*r=hist.runs+hist.count-1;int j=r->boss[2].spawn?2:r->boss[1].spawn?1:0;
-  Boss*b=&r->boss[j];int n=0;while(n<6&&b->points[n])n++;
-  int t=b->result?cap(b,j,site):n>1?limb(b,n-1):water(b);
-  char part[32]="Water limb";if(b->result)sprintf(part,"Capshot");else if(n>1)sprintf(part,"Limb %d",n);
-  if(t==NONE)sprintf(s,"%s   ·   %s",name(j),b->result?result(b->result):T("En attente","Waiting"));
-  else sprintf(s,"%s   ·   %s   %s s",name(j),part,fmt(t));
-  char row[240];sprintf(row,"#%d   %s",hist.count-firstRun(&hist),s);label(dc,5,5,hudFont,0xffffff,row);
- }else label(dc,5,5,hudFont,0xffffff,T("En attente de la chasse","Waiting for hunt"));
- if(mode&&state!=1)label(dc,5,32,hudSmall,0xffffff,state==2?T("Hôte absent","Host offline"):T("Reconnexion...","Reconnecting..."));
- else if(showClock&&!phase.day){
-  sprintf(s,"%s   %s",T("Aube dans","Dawn in"),countdown);
-  label(dc,5,32,hudSmall,0xffffff,s);
- }
+ char s[48];
+ if(preview||hist.count){
+  Run*r=preview?NULL:hist.runs+hist.count-1;
+  int j=preview?1:r->boss[2].spawn?2:r->boss[1].spawn?1:0;
+  Boss*b=preview?NULL:r->boss+j;
+  int values[7]={669,12,45,81,23,52,-14};
+  if(!preview){
+   values[0]=water(b);
+   for(int i=1;i<6;i++)values[i]=limb(b,i);
+   values[6]=cap(b,j,site);
+   static int prevRun,prevBoss,previous[7];
+   int changed=prevRun!=r->enc||prevBoss!=j;
+   prevRun=r->enc;prevBoss=j;
+   if(changed)reveal=0;
+   for(int i=0;i<7;i++){
+    if(!changed&&previous[i]==NONE&&values[i]!=NONE){
+     revealX=i==0||i==6?91:5+(i-1)*71;
+     revealY=i==0?30:i==6?80:55;
+     reveal=GetTickCount64();SetTimer(win,3,20,NULL);
+    }
+    previous[i]=values[i];
+   }
+  }
+  label(dc,5,3,hudFont,0xffffff,name(j));
+  sprintf(s,"Run #%d",preview?4:hist.count-firstRun(&hist));
+  label(dc,151,5,hudSmall,0xffffff,s);
+  if(showClock&&(preview||!phase.day)){
+   crescent(dc,265,14,0xffffff,6);
+   label(dc,281,5,hudDigits,0xffffff,preview?"18:42":countdown);
+  }
+  label(dc,5,30,hudSmall,0xffffff,"Water");
+  label(dc,91,30,hudDigits,0xffffff,fmt(values[0]));
+  for(int i=1;i<(j?6:4);i++){
+   int x=5+(i-1)*71,clip[]={x,55,x+70,77};
+   SelectObject(dc,hudDigits);SetTextColor(dc,0xffffff);
+   DrawTextA(dc,fmt(values[i]),-1,clip,32|0x8000);
+  }
+  label(dc,5,80,hudSmall,0xffffff,"Capshot");
+  label(dc,91,80,hudDigits,0xffffff,fmt(values[6]));
+ }else label(dc,5,3,hudSmall,0xffffff,T("En attente de la chasse","Waiting for hunt"));
  GdiFlush();compose(memory);
- int size[2]={HW,HH},origin[2]={0,0};unsigned char blend[]={0,0,(unsigned char)alpha,1};
- UpdateLayeredWindow(hud,NULL,NULL,size,dc,origin,0,blend,2);
+ if(!preview&&reveal){
+  U elapsed=GetTickCount64()-reveal;
+  if(elapsed<140){
+   D gain=124+(D)elapsed*131/140;
+   for(int y=revealY;y<revealY+23;y++)for(int x=revealX;x<revealX+70;x++){
+    unsigned char*p=(unsigned char*)memory+4*(y*HW+x);
+    for(int k=0;k<4;k++)p[k]=(unsigned char)(p[k]*gain/255);
+   }
+  }
+ }
+ if(preview)GdiAlphaBlend(target,172,433,HW,HH,dc,0,0,HW,HH,0x01000000u|((D)alpha<<16));
+ else{
+  int size[2]={HW,HH},origin[2]={0,0};unsigned char blend[]={0,0,(unsigned char)alpha,1};
+  UpdateLayeredWindow(hud,NULL,NULL,size,dc,origin,0,blend,2);
+ }
  SelectObject(dc,saved);DeleteObject(bmp);DeleteDC(dc);
 }
+static void renderHud(void){drawOverlay(NULL);}
