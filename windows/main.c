@@ -90,15 +90,15 @@ static void paint(H w,H dc){
   label(dc,50,355,font,DIM,local?"%LOCALAPPDATA%\\Warframe\\EE.log":mode?T("En attente de l'hôte","Waiting for host"):T("En attente du journal ou d'une session.","Waiting for EE.log or a shared session."));
   return;
  }else{
-  Run*r=hist.runs+ix;int best=NONE;
-  for(int i=0;i<hist.count;i++)if(complete(hist.runs+i)){
-   int rt=realtime(hist.runs+i);if(best==NONE||rt<best)best=rt;
+  Run*r=hist.runs+ix;int best=NONE,tera=teraOnly(r);
+  for(int i=0;i<hist.count;i++)if(tera?teraOnly(hist.runs+i):complete(hist.runs+i)){
+   int rt=tera?teraTime(hist.runs+i):realtime(hist.runs+i);if(rt!=NONE&&(best==NONE||rt<best))best=rt;
   }
   sprintf(s,"Run %02d / %02d",ix+1,hist.count);label(dc,24,299,medium,WHITE,s);
   for(int i=0;i<3;i++){
    int x=238+i*210;
-   label(dc,x,284,tiny,DIM,i==0?T("TEMPS RÉEL","REAL TIME"):i==1?T("RECORD SESSION","SESSION BEST"):"EXTRACTION");
-   label(dc,x,302,medium,i==1?OK:WHITE,fmt(i==0?realtime(r):i==1?best:r->exit?r->exit-r->start:NONE));
+   label(dc,x,284,tiny,DIM,i==0?(tera?T("CAPTURE TERA","TERA CAPTURE"):T("TEMPS RÉEL","REAL TIME")):i==1?T("RECORD SESSION","SESSION BEST"):"EXTRACTION");
+   label(dc,x,302,medium,i==1?OK:WHITE,fmt(i==0?(tera?teraTime(r):realtime(r)):i==1?best:extractionTime(r)));
   }
   label(dc,34,347,tiny,DIM,"EIDOLON");label(dc,178,347,tiny,GOLD,"WATER LIMB");
   for(int k=0;k<5;k++){sprintf(s,"LIMB %d",k+2);label(dc,271+87*k,347,tiny,DIM,s);}
@@ -106,7 +106,7 @@ static void paint(H w,H dc){
   for(int j=0;j<3;j++){
    Boss*b=r->boss+j;int y=370+j*75;
    rect(dc,24,y,848,68,PANEL);rect(dc,24,y,3,68,b->spawn?(b->result?OK:GOLD):PANEL);
-   label(dc,35,y+9,font,WHITE,name(j));label(dc,35,y+37,tiny,DIM,b->spawn?result(b->result):"--");
+   label(dc,35,y+9,font,WHITE,name(j));label(dc,35,y+37,tiny,DIM,b->spawn?(r->exit&&!b->result?T("Inachevé","Unfinished"):result(b->result)):"--");
    label(dc,178,y+8,mono,GOLD,fmt(water(b)));
    for(int k=1;k<(j?6:4);k++){int x=limb(b,k);label(dc,271+(k-1)*87,y+8,mono,x==NONE?DIM:x<=100?OK:GOLD,fmt(x));}
    label(dc,735,y+8,mono,WHITE,fmt(cap(b,j,1)));
@@ -186,7 +186,7 @@ static void tick(void){
  I age=bootUTC?(I)(utc/10000)-11644473600000LL-bootUTC-current:0;
  hunting=latestRun&&!latestRun->exit&&(mode==2||(local&&fileState==1&&age>=-3000&&age<3000000));
  if(placing&&(hunting||!preferences||advanced||privacy)){
-  placing=0;SetWindowLongPtrA(hud,-20,0x08080088|(locked?32:0));prefs(1);controls();redraw();
+  placing=0;applyLock();prefs(1);controls();redraw();
  }
  archiveTick();
  if(shown!=(placing||(autoHud&&(hunting||standby)))){
@@ -302,21 +302,21 @@ static void action(int id){
  else if(id==38){standby=!standby;prefs(1);}
  else if(id==6)english=!english;
  else if(id==7)theme=(theme+1)%5;
- else if(id==8&&preferences&&!hunting){
+ else if(id==8&&preferences&&!hunting&&!locked){
   placing=!placing;
-  SetWindowLongPtrA(hud,-20,0x08080088|((locked&&!placing)?32:0));
+  applyLock();
   prefs(1);
  }
  else if(id==9&&hist.count){if(view<0)view=hist.count-1;if(view>0)view--;}
  else if(id==10&&view>=0){if(++view>=hist.count-1)view=-1;}
  else if(id==11)view=-1;
  else if(id==12)alpha=alpha==255?204:alpha==204?153:255;
- else if(id==13&&!placing){locked=!locked;SetWindowLongPtrA(hud,-20,0x08080088|(locked?32:0));}
+ else if(id==13&&!placing){locked=!locked;applyLock();}
  else if(id==14&&mode==1)copyCode();
  else if(id==16&&mode){enter();generation++;online=connections=status=latency=0;leave();SetEvent(wake);}
  else if(id==17){compact=!compact;sizeWindow();}
  else if(id==19)showClock=!showClock;
- else if(id==20){
+ else if(id==20&&!locked){
   SetWindowPos(hud,NULL,40,40,0,0,5);
   if(!hunting&&!placing){placing=1;SetWindowLongPtrA(hud,-20,0x08080088);}
  }
@@ -333,7 +333,8 @@ static void action(int id){
  else if(id==26)checkNow(0);
  else if(id==28){autoCheck=!autoCheck;prefs(1);if(autoCheck&&update==IDLE)checkNow(0);}
  else if(id==29&&available()&&digest[0]){
-  if(update==READY||update==WRITE_ERROR){
+  if(update==INSTALLED){if(!mode&&!hunting)restartInstalled();}
+  else if(update==READY||update==WRITE_ERROR){
    if(!mode&&!hunting)update=installUpdate();
   }else checkNow(1);
  }
@@ -346,7 +347,7 @@ static I proc(H w,D msg,U wp,I lp){
  if(w==win&&hidden&&((msg==0x8002&&(lp==514||lp==517))||(taskbar&&msg==taskbar))){
   tray(2);hidden=0;ShowWindow(win,9);SetForegroundWindow(win);return 0;
  }
- if(w==hud&&msg==0x232)prefs(1);
+ if(w==hud&&msg==0x232&&!locked)prefs(1);
  if(msg==15&&w==hud)return DefWindowProcA(w,msg,wp,lp);
  if(msg==15){draw(w);return 0;}
  if((msg==0x133||msg==0x138)&&((H)lp==box||(H)lp==sourceBox)){
@@ -354,7 +355,8 @@ static I proc(H w,D msg,U wp,I lp){
  }
  if(msg==43&&wp>0&&wp<=41&&lp&&((DrawItem*)lp)->id==wp){button((DrawItem*)lp);return 1;}
  if(msg==20)return 1;
- if(w==hud&&msg==132)return locked&&!placing?-1:2;
+ if(w==hud&&msg==132)return locked?-1:2;
+ if(w==hud&&locked&&(msg==0xa1||msg==0x201||(msg==0x112&&(wp&0xfff0)==0xf010)))return 0;
  if(msg==16){if(w==win){if(hidden)tray(2);ExitProcess(0);}else if(placing){action(8);}else{shown=autoHud=0;ShowWindow(w,0);prefs(1);controls();}return 0;}
  if(w==win&&msg==132){
   int bounds[4];if(GetWindowRect(win,bounds)){

@@ -13,6 +13,11 @@ static int tray(D op){
 }
 #define USERKEY ((H)(I)-2147483647)
 #define PREFKEY "Software\\EidoAnalyser"
+static void applyLock(void){
+ SetWindowLongPtrA(hud,-20,0x08080088|(locked?32:0));
+ EnableWindow(hud,!locked);
+ SetWindowPos(hud,NULL,0,0,0,0,0x37);
+}
 static void prefs(int save){
  D v[12]={1,english,theme,1,alpha,locked,showClock,autoNight,toTray,diagnostics+2*autoCheck+4*!autoHud+8*saveRuns+16*!standby+32*scaleIndex+128*!showLast+256*!showShrine,0,0};
  D len=sizeof v;
@@ -32,7 +37,7 @@ static void prefs(int save){
    int r[]={x,y,x+16,y+16};
    if(MonitorFromRect(r,0))SetWindowPos(hud,NULL,x,y,0,0,5);
   }
-  if(locked)SetWindowLongPtrA(hud,-20,0x080800a8);
+  applyLock();
  }
 }
 // Eight status codes in RAM. No strings, clocks, paths or credentials.
@@ -48,7 +53,7 @@ static D imageSize;
 static D lastHttp,remoteError;
 static int fromMain;
 static D getRemote(W*server,W*url,void*dest,D cap){
- H h=WinHttpOpen(L("EidoAnalyser/0.11.0"),4,NULL,NULL,0),c=NULL,q=NULL;
+ H h=WinHttpOpen(L("EidoAnalyser/0.12.0"),4,NULL,NULL,0),c=NULL,q=NULL;
  D disable=3,n=0,total=0,statusCode=0,len=4,got=0;
  U deadline=GetTickCount64()+30000;
  if(h&&WinHttpSetTimeouts(h,4000,4000,4000,5000))c=WinHttpConnect(h,server,443,0);
@@ -107,24 +112,78 @@ static void checkNow(int download){
  H t=CreateThread(NULL,0,updateWorker,(H)(I)download,0,NULL);
  if(t)CloseHandle(t);else update=UNAVAILABLE;
 }
-// Stage in the application folder. MoveFileW never replaces an existing file.
-// Keep the original until the player manually restarts the portable app.
+// Keep a read handle without write/delete sharing while launching the verified EXE.
+static W installedPath[1024],backupPath[1056];
+static int restartFailed;
+static H checkedFile(W*pathName){
+ static unsigned char buf[16384];
+ H f=CreateFileW(pathName,0x80000000u,1,NULL,3,0x00200000,NULL);
+ if(f==(H)-1)return NULL;
+ D a[13]={0},got=0;
+ int ok=GetFileType(f)==1&&GetFileInformationByHandle(f,a)&&!(a[0]&0x410)&&!a[8]&&a[9]==imageSize;
+ for(D pos=0;ok&&pos<imageSize;){
+  D want=imageSize-pos>sizeof buf?sizeof buf:imageSize-pos;
+  ok=ReadFile(f,buf,want,&got,NULL)&&got==want;
+  if(ok)for(D i=0;i<got;i++)if(buf[i]!=imageData[pos+i]){ok=0;break;}
+  pos+=want;
+ }
+ if(ok)return f;
+ CloseHandle(f);return NULL;
+}
+static void restartInstalled(void){
+ H f=verified()?checkedFile(installedPath):NULL;
+ restartFailed=1;
+ if(!f)return;
+ struct {D size; W*reserved,*desktop,*title;D values[8];unsigned short show,len;H bytes,stdinHandle,stdoutHandle,stderrHandle;} start={0};
+ struct {H process,thread;D pid,tid;} process={0};
+ _Static_assert(sizeof start==104,"STARTUPINFOW layout");
+ start.size=sizeof start;
+ int launched=CreateProcessW(installedPath,NULL,NULL,NULL,0,0,NULL,NULL,&start,&process);
+ CloseHandle(f);
+ if(launched){
+  CloseHandle(process.thread);CloseHandle(process.process);
+  if(hidden)tray(2);
+  ExitProcess(0);
+ }
+}
+static void suffix(W*pathName,D n,char*ext,int index){
+ char name[32];
+ if(index)sprintf(name,".%d%s",index,ext);
+ else sprintf(name,"%s",ext);
+ for(int i=0;;i++){pathName[n+i]=(W)name[i];if(!name[i])break;}
+}
 static int installUpdate(void){
- static W exe[1024],tmp[1056],backup[1056];
- D n=GetModuleFileNameW(NULL,exe,1024),written=0;
- if(!n||n>=1024||exe[1]!=':'||!verified()||compareTag(latest)!=1)return WRITE_ERROR;
- memcpy(tmp,exe,n*2);memcpy(backup,exe,n*2);
- memcpy(tmp+n,L(".new"),sizeof(L".new"));
- memcpy(backup+n,L(".0.11.0.bak"),sizeof(L".0.11.0.bak"));
- H f=CreateFileW(tmp,0x40000000,0,NULL,1,128,NULL);
+ static W tmp[1056];
+ D n=GetModuleFileNameW(NULL,installedPath,1024),written=0;
+ if(!n||n>=1024||installedPath[1]!=':'||!verified()||compareTag(latest)!=1)return WRITE_ERROR;
+ memcpy(tmp,installedPath,n*2);memcpy(backupPath,installedPath,n*2);
+ H f=(H)-1;
+ for(int i=0;i<100;i++){
+  suffix(tmp,n,".new",i);
+  f=CreateFileW(tmp,0x40000000,0,NULL,1,128,NULL);
+  if(f!=(H)-1||GetLastError()!=80)break;
+ }
  if(f==(H)-1)return WRITE_ERROR;
  int ok=WriteFile(f,imageData,imageSize,&written,NULL)&&written==imageSize&&FlushFileBuffers(f);
  CloseHandle(f);
- if(!ok||!MoveFileW(exe,backup)){DeleteFileW(tmp);return WRITE_ERROR;}
- if(MoveFileW(tmp,exe))return INSTALLED;
- if(!MoveFileW(backup,exe))return RESTORE_ERROR;
- DeleteFileW(tmp);return WRITE_ERROR;
+ f=ok?checkedFile(tmp):NULL;
+ if(!f){DeleteFileW(tmp);return WRITE_ERROR;}
+ CloseHandle(f);
+ int moved=0;
+ for(int i=0;i<100;i++){
+  suffix(backupPath,n,"." VERSION ".bak",i);
+  if(MoveFileW(installedPath,backupPath)){moved=1;break;}
+  D err=GetLastError();if(err!=80&&err!=183)break;
+ }
+ if(!moved){DeleteFileW(tmp);return WRITE_ERROR;}
+ if(!MoveFileW(tmp,installedPath)){
+  if(!MoveFileW(backupPath,installedPath))return RESTORE_ERROR;
+  DeleteFileW(tmp);return WRITE_ERROR;
+ }
+ f=checkedFile(installedPath);
+ if(!f)return RESTORE_ERROR;
+ CloseHandle(f);return INSTALLED;
 }
 static int available(void){
- return update==NEWER||update==FAILED||update==READY||update==WRITE_ERROR;
+ return update==INSTALLED||update==NEWER||update==FAILED||update==READY||update==WRITE_ERROR;
 }

@@ -1,4 +1,4 @@
-#define VERSION "v0.11.0"
+#define VERSION "v0.12.0"
 // Strict release tags. Stable builds sort after betas of the same version.
 static int parseTag(const char*s,int v[4]){
  if(*s++!='v')return 0;

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.12
+
+- Locked overlays ignore mouse input. Unlock before moving or resetting the overlay.
+- Teralyst-only captures now have separate counts, best times and averages. They no longer count as incomplete tricaps.
+- Empty trips through the gates no longer add runs. Missing extraction times stay blank. CSV backups handle multiple runs received together.
+- The updater checks the installed file, preserves existing backups and offers a Restart button after installation.
+
 ## 0.11
 
 - Last Limb and Shrine now share one overlay row. Switch either off in General. Water and Capshot share the other row.

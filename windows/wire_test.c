@@ -37,8 +37,38 @@ int main(void){
  if(lastLimbTime(&sample,0)!=79912||lastLimbTime(&sample,1)!=242272||
     shrineTime(&sample,1)!=10473||shrineTime(&sample,2)!=-14)return 12;
  char tag[32],hash[65];
- if(compareTag("v0.12.0-beta")!=1||compareTag("v0.10.0-beta")!=-1||compareTag(VERSION)!=0||compareTag("v0.5.0")!=-1)return 7;
+ if(compareTag("v0.13.0-beta")!=1||compareTag("v0.10.0-beta")!=-1||compareTag(VERSION)!=0||compareTag("v0.5.0")!=-1)return 7;
  if(compareTag("v1.0.0/..")!=-2||compareTag("v1..0")!=-2)return 8;
- if(releaseInfo("{\"tag_name\":\"v0.12.0-beta\",\"body\":\"EXE-SHA256=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"}",tag,hash)!=1||strlen(hash)!=64)return 9;
+ if(releaseInfo("{\"tag_name\":\"v0.13.0-beta\",\"body\":\"EXE-SHA256=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"}",tag,hash)!=1||strlen(hash)!=64)return 9;
+ reset();
+ // No hunt, no run. Repeat with split lines and duplicate gate notifications.
+ for(int i=1;i<=8;i++){
+  char visits[1300];int base=i*140;
+  int len=sprintf(visits,
+   "%d.000 Script [Info]: EidolonMP.lua: EIDOLONMP: Finalize Eidolon transition\n"
+   "%d.001 Script [Info]: TeralystEncounter.lua: Starting Teralyst Encounter\n"
+   "%d.010 Script [Info]: EIDOLONMP: Start streaming to layer 0,\n"
+   "%d.020 Script [Info]: EndOfMatch.lua: Mission Succeeded\n"
+   "%d.000 Script [Info]: TeralystEncounter.lua: Starting Teralyst Encounter\n"
+   "%d.001 Script [Info]: TeralystEncounter.lua: Teralyst spawned\n"
+   "%d.002 Script [Info]: TeralystAvatarScript.lua: Weakpoint Destroyed\n"
+   "%d.000 Script [Info]: TeralystAvatarScript.lua: Teralyst Captured\n"
+   "%d.000 Script [Info]: EIDOLONMP: Start streaming to layer 0,\n"
+   "%d.000 Script [Info]: EndOfMatch.lua: Mission Succeeded\n"
+   "%d.001 Script [Info]: EndOfMatch.lua: Mission Succeeded\n",
+   base,base,base,base,base+1,base+1,base+1,base+100,base+106,base+110,base+110);
+  for(int n=0;n<len;n++)feed(visits+n,1);
+  if(active||hist.count!=i||teraTime(hist.runs+i-1)!=99000||extractionTime(hist.runs+i-1)!=109000)return 13;
+ }
+ encode(&hist);
+ if(!decode(out,&b)||b.count!=8)return 14;
+ Summary teras=summarize(&b);
+ if(teras.full||teras.teras!=8||teras.teraBest!=99000||teras.teraAverage!=99000||teras.attempts!=8)return 15;
+ char missing[]="1400.000 Script [Info]: TeralystEncounter.lua: Starting Teralyst Encounter\n"
+  "1401.000 Script [Info]: TeralystEncounter.lua: Teralyst spawned\n"
+  "1402.000 Script [Info]: EIDOLONMP: Start streaming to layer 0,\n"
+  "1403.000 Script [Info]: EidolonMP.lua: EIDOLONMP: Finalize Eidolon transition\n";
+ feed(missing,sizeof missing-1);
+ if(active||hist.count!=9||!hist.runs[8].exit||extractionTime(hist.runs+8)!=NONE)return 16;
  return 0;
 }

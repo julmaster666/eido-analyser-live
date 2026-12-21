@@ -17,7 +17,7 @@ function unpack(row,base){
    spawnDelay:j?diff(spawn,shards.at(-1)):enc-start,spawnAnimationTime:j?null:spawn-enc})
  }
  const limbs=eidolons.flatMap(e=>e.limbBreakTimes).sort((a,b)=>a-b),mid=limbs.length>>1
- return {start,enc,exit:exit||null,players:[],frames:{},eidolons,extractionTime:diff(exit,start),lastHydrolystLimbBreakTime:eidolons[2]?.lastLimbBreakTime??null,realTime:diff(eidolons[2]?.end,enc,-15000),medianLimbBreakTime:limbs.length?(limbs[mid]+limbs[(limbs.length-1)>>1])/2:null}
+ return {start,enc,exit:exit||null,players:[],frames:{},eidolons,extractionTime:exit>start?diff(exit,start):null,lastHydrolystLimbBreakTime:eidolons[2]?.lastLimbBreakTime??null,realTime:diff(eidolons[2]?.end,enc,-15000),medianLimbBreakTime:limbs.length?(limbs[mid]+limbs[(limbs.length-1)>>1])/2:null}
 }
 function fmt(t){
  if(t==null)return '—'

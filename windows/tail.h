@@ -3,7 +3,7 @@ static W path[1024];
 static D identity[3];
 static U offset;
 static char block[65536];
-static int fileState;
+static int fileState,logGeneration;
 static int prepare(void){
  D n=GetEnvironmentVariableW(L("LOCALAPPDATA"),path,980);
  if(n<3||n>=980||path[1]!=':'||path[2]!='\\')return 0;
@@ -26,7 +26,7 @@ static int tail(void){
  if(GetFileType(f)==1&&GetFileInformationByHandle(f,a)&&!(a[0]&(0x400|0x10))){
   U size=((U)a[8]<<32)|a[9];
   if(a[7]!=identity[0]||a[11]!=identity[1]||a[12]!=identity[2]||size<offset){
-   reset();dirty=1;offset=0;identity[0]=a[7];identity[1]=a[11];identity[2]=a[12];
+   reset();logGeneration++;dirty=1;offset=0;identity[0]=a[7];identity[1]=a[11];identity[2]=a[12];
   }
   fileState=1;
   if(size>offset){

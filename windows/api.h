@@ -133,3 +133,5 @@ API(shell32,int,SHGetPathFromIDListW,H,W*);
 API(ole32,int,CoInitializeEx,H,D);
 API(ole32,void,CoTaskMemFree,H);
 API(user32,int,DrawTextW,H,W*,int,int*,D);
+
+API(kernel32,int,CreateProcessW,W*,W*,H,H,int,D,H,W*,H,H);

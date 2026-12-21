@@ -42,12 +42,12 @@ static int writeRun(Run*r){
  char file[64];int n=sprintf(file,"Eido-%08x%08x-%010d.csv",(D)((U)bootUTC>>32),(D)bootUTC,r->enc);
  for(int i=0;i<=n;i++)target[len+i]=(W)file[i];
  char*p=csv;
- p+=sprintf(p,"Eidolon,Result,Water_ms,Limb2_ms,Limb3_ms,Limb4_ms,Limb5_ms,Limb6_ms,Capshot_ms,RealTime_ms,Extraction_ms\r\n");
+ p+=sprintf(p,"Eidolon,Result,Water_ms,Limb2_ms,Limb3_ms,Limb4_ms,Limb5_ms,Limb6_ms,Capshot_ms,RealTime_ms,Extraction_ms,TeraOnly_ms\r\n");
  for(int j=0;j<3;j++){
   Boss*b=r->boss+j;if(!b->spawn)continue;
   p+=sprintf(p,"%s,%s",name(j),b->result==1?"Capture":b->result==2?"Kill":"Unfinished");
-  for(int k=0;k<9;k++){
-   int t=k==0?water(b):k<6?limb(b,k):k==6?cap(b,j,1):k==7?realtime(r):r->exit?r->exit-r->start:NONE;
+  for(int k=0;k<10;k++){
+   int t=k==0?water(b):k<6?limb(b,k):k==6?cap(b,j,1):k==7?realtime(r):k==8?extractionTime(r):teraTime(r);
    *p++=',';if(t!=NONE)p+=sprintf(p,"%d",t);
   }
   *p++='\r';*p++='\n';
@@ -61,19 +61,19 @@ static int writeRun(Run*r){
  return ok?1:-1;
 }
 static void archiveTick(void){
- // Ignore historical runs on startup, client snapshots and log rotation.
- static int tracked;
- static I sessionBoot;
- if(!local||!saveRuns||fileState!=1||!hist.count){tracked=0;return;}
- Run*r=hist.runs+hist.count-1;
- if(tracked&&sessionBoot==bootUTC){
-  for(int i=hist.count-1;i>=0;i--){
-   Run*prev=hist.runs+i;
-   if(prev->enc==tracked){
-    if(prev->exit)archiveResult=writeRun(prev);
-    break;
-   }
-  }
+ // Skip old extractions on initial scan. Process all newly completed runs in a batch.
+ static int initialized,source,through;
+ if(!local||!saveRuns||source!=logGeneration){
+  source=logGeneration;initialized=through=0;
  }
- tracked=r->exit?0:r->enc;sessionBoot=bootUTC;
+ if(!local||!saveRuns||fileState!=1)return;
+ int baseline=through;
+ for(int i=hist.count-1;i>=0;i--){
+  Run*r=hist.runs+i;
+  if(r->enc<=baseline)break;
+  if(!r->exit)continue;
+  if(r->enc>through)through=r->enc;
+  if(initialized)archiveResult=writeRun(r);
+ }
+ initialized=1;
 }

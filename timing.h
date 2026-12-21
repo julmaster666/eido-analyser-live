@@ -30,7 +30,25 @@ static int shrineTime(Run*r,int j){
 static int water(Boss*b){return b->points[0]?b->points[0]-b->spawn:NONE;}
 static int limb(Boss*b,int i){return b->points[i]&&b->points[i-1]?b->points[i]-b->points[i-1]-17186:NONE;}
 static int cap(Boss*b,int j,int site){int t=b->points[j?5:3];return t&&b->end?b->end-t-(site?48099:48109):NONE;}
+// A closed encounter with no confirmed extraction has exit == start.
+// Do not turn missing timestamps into a zero-second extraction.
+static int extractionTime(Run*r){return r->exit>r->start?r->exit-r->start:NONE;}
+static int teraOnly(Run*r){
+ return r->exit&&r->boss[0].result==1&&!r->boss[1].spawn;
+}
+static int teraTime(Run*r){
+ return teraOnly(r)&&r->boss[0].end>r->start?r->boss[0].end-r->start:NONE;
+}
 static int realtime(Run*r){return r->boss[2].end?r->boss[2].end-r->enc+15000:NONE;}
+static int closeEncounter(int when){
+ if(!active||!hist.count)return 0;
+ Run*r=hist.runs+hist.count-1;
+ if(when&&when<r->enc)return 0;
+ active=gate=shrine=0;boss=-1;
+ if(!r->boss[0].spawn)hist.count--;
+ else r->exit=when?when:r->start;
+ return 1;
+}
 static int event(char*s){
  while(*s=='!')s++;
  int t=0;
@@ -43,9 +61,10 @@ static int event(char*s){
  if(strncmp(s," Script [Info]: ",16))return 0;
  s+=16;
  observeClock(s,t);
- if(!strncmp(s,"EidolonMP.lua: EIDOLONMP: Finalize Eidolon transition",53)){arrival=t;active=0;return 0;}
+ if(!strncmp(s,"EidolonMP.lua: EIDOLONMP: Finalize Eidolon transition",53)){arrival=t;return closeEncounter(0);}
  if(!strcmp(s,"TeralystEncounter.lua: Starting Teralyst Encounter")){
   if(hist.count&&hist.runs[hist.count-1].enc==t)return 0;
+  if(active&&gate)closeEncounter(0);
   if(hist.count==LIMIT){memmove(hist.runs,hist.runs+1,(LIMIT-1)*sizeof(Run));hist.count--;}
   Run*r=&hist.runs[hist.count++];memset(r,0,sizeof *r);
   r->enc=t;r->start=arrival&&arrival<=t?arrival:t;arrival=shrine=gate=0;active=1;boss=-1;
@@ -54,7 +73,8 @@ static int event(char*s){
  if(!active)return 0;
  Run*r=&hist.runs[hist.count-1];if(t<r->enc)return 0;
  if(strstr(s,"EIDOLONMP: Start streaming to layer 0,")){gate=1;return 0;}
- if(gate&&strstr(s,"EndOfMatch.lua: Mission Succeeded")){r->exit=t;active=0;return 1;}
+ if(gate&&strstr(s,"EndOfMatch.lua: Mission Succeeded"))return closeEncounter(t);
+ if(gate&&strstr(s,"EndOfMatch.lua: Mission Failed"))return closeEncounter(0);
  if(!strncmp(s,"TeralystEncounter.lua: ",23)){
   if(strstr(s,"Current time is 22.00")){r->start=r->enc;return 1;}
   if(strstr(s,"Shrine enabled")){shrine=t;memset(shards,0,sizeof shards);return 0;}

@@ -1,13 +1,13 @@
 # Eido Analyser
 
-[Download Eido Analyser 0.11 · Windows x64](https://github.com/julmaster666/eido-analyser-live/raw/refs/heads/main/downloads/Eido-Analyser-0.11-Windows-x64.zip) · [Changelog](CHANGELOG.md)
+[Download Eido Analyser 0.12 · Windows x64](https://github.com/julmaster666/eido-analyser-live/raw/refs/heads/main/downloads/Eido-Analyser-0.12-Windows-x64.zip) · [Changelog](CHANGELOG.md)
 
 Extract the ZIP and open `Eido Analyser.exe`. Portable, unsigned executable. No administrator rights required.
 
 - **Automatic solo** starts on launch and follows `%LOCALAPPDATA%\Warframe\EE.log` read-only. No upload.
 - **Create session** immediately generates a session code locally and publishes the latest window of up to 16 runs over HTTPS. Share the same code with all three teammates. Anyone with the code can view the timings. Leaving returns to automatic solo.
 - **Join session** → **Paste code** → **Confirm**. Local reading stops once the client joins.
-- **Auto overlay** is on by default. **Before hunt** shows status and the Cetus countdown between hunts, including on the desktop. Green means the local log or live link is available. Amber means waiting. An estimated timer starts with ~. Disable it in Settings → General. Drag the text to move it. Lock or hide the clock in Settings.
+- **Auto overlay** is on by default. **Before hunt** shows status and the Cetus countdown between hunts, including on the desktop. Green means the local log or live link is available. Amber means waiting. An estimated timer starts with ~. Disable it in Settings → General. Drag the text to move it. Unlock in Settings before moving or resetting the overlay.
 
 A time sample from the Plains anchors the Cetus estimate when available. Use **Copy code** in the host window. No browser required.
 
@@ -23,10 +23,10 @@ Local history lasts until stop, log rotation or exit. Squad names stay local. A 
 - **Settings → General → Place on screen** displays movable sample timings on the desktop. Drag and save the position.
 - **Settings → Options → Choose folder** enables optional CSV backups for solo and host runs. Each observed extraction saves timings in milliseconds without player names or log lines. **Open folder** shows the files in Explorer. Disabling backups keeps existing files.
 
-- **Statistics → Night summary** shows captures, full runs and best/mean real time. Only complete triple captures count towards times. Runs are grouped within 50 minutes of the latest encounter.
+- **Statistics → Night summary** shows captures, full runs and best/mean real time. Teralyst-only runs are counted after exiting the Plains. Their times run from run start to capture, separate from tricap real times. Local history holds 48 attempts, and live sharing sends the most recent 16. Runs are grouped within 50 minutes of the latest encounter.
 - **Settings → Options** controls the summary at dawn, minimize to tray, diagnostics and update checks. **Check for updates** shows the installed and published versions, including betas. Startup checks are off by default. Checks use downloads/version.json on raw.githubusercontent.com, then api.github.com if needed. No log or session code is sent.
 - **Download** fetches the portable EXE from raw.githubusercontent.com from the matching branch or release tag. The app checks SHA-256 against the manifest or release notes. Both come from the same repository. This detects corruption but is not a publisher signature.
-- **Install** is available outside hunts after leaving the session. Use a writable local folder. The app keeps the previous EXE alongside the new one with a versioned .bak suffix. Close and reopen manually. No elevation or automatic execution. If interrupted during replacement, restore the backup by renaming it to the original filename.
+- **Install** is available outside hunts after leaving the session. Use a writable local folder. The app keeps the previous EXE alongside the new one with a versioned .bak suffix. Select Restart after verification or reopen manually. From 0.11, close and reopen manually once. No elevation. If interrupted during replacement, restore the backup by renaming it to the original filename.
 - **Settings → General** previews the overlay without Warframe. Each Eidolon replaces the previous one. Water, limb breaks and capshot stay visible together with the run number and optional dawn timer. Reconnection stays in the main window.
 - **Settings → Privacy & Security** lists the local log path, active connection, data sharing, app version and source link. The reader requires a local fixed drive and rejects reparse points on the Warframe folder and EE.log.
 - On network failure, retries back off from 0.5 to 8 seconds. Clients request the full available window after a disconnect. The host must still have the data.

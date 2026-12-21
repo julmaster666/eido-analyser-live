@@ -20,10 +20,10 @@ static char *caption(int id){
  case 24:return toTray?T("Activé","On"):T("Désactivé","Off");
  case 25:return diagnostics?T("Activé","On"):T("Désactivé","Off");
  case 28:return autoCheck?T("Au démarrage · Oui","On startup · On"):T("Au démarrage · Non","On startup · Off");
- case 29:return update==READY||update==WRITE_ERROR?T("Installer","Install"):T("Télécharger","Download");
+ case 29:return update==INSTALLED?T("Relancer","Restart"):update==READY||update==WRITE_ERROR?T("Installer","Install"):T("Télécharger","Download");
  case 26:if(update==CHECKING)return T("Recherche...","Checking...");if(update==CURRENT)return T("À jour","Up to date");return T("Vérifier les mises à jour","Check for updates");
  case 27:return summary?T("Voir les runs","Show runs"):T("Bilan de nuit","Night summary");
- case 8:return placing?T("Valider la position","Save position"):T("Placer sur l'écran","Place on screen");
+ case 8:return locked?T("Position verrouillée","Position locked"):placing?T("Valider la position","Save position"):T("Placer sur l'écran","Place on screen");
  case 35:return T("Choisir le dossier","Choose folder");
  case 36:return T("Ouvrir le dossier","Open folder");
  case 40:return showLast?T("Last Limb · Oui","Last Limb · On"):T("Last Limb · Non","Last Limb · Off");
@@ -75,7 +75,7 @@ static void controls(void){
    EnableWindow(buttons[26],update!=CHECKING&&update!=FETCHING&&update!=INSTALLED&&update!=RESTORE_ERROR);
    if(available()&&digest[0]){
     place(29,492,451,188);
-    EnableWindow(buttons[29],(update!=READY&&update!=WRITE_ERROR)||(!mode&&!hunting));
+    EnableWindow(buttons[29],(update!=READY&&update!=WRITE_ERROR&&update!=INSTALLED)||(!mode&&!hunting));
    }
    return;
   }
@@ -83,7 +83,7 @@ static void controls(void){
   place(40,34,486,134);place(41,542,486,144);
   place(39,264,394,194);place(38,486,394,194);EnableWindow(buttons[38],autoHud);
   place(19,42,262,194);place(12,264,262,194);place(13,486,262,194);
-  EnableWindow(buttons[8],!hunting);EnableWindow(buttons[13],!placing);
+  EnableWindow(buttons[8],!hunting&&!locked);EnableWindow(buttons[20],!locked);EnableWindow(buttons[13],!placing);
   place(20,486,320,194);place(5,42,320,194);
   if(mode)place(16,264,320,194);
 
@@ -174,9 +174,9 @@ static void paintPreferences(H dc){
    case FETCHING:statusText=T("Téléchargement et vérification SHA-256...","Downloading and verifying SHA-256...");break;
    case FAILED:statusText=T("Échec du téléchargement ou du SHA-256 · Installation bloquée.","Download or checksum failed · Installation blocked.");break;
    case READY:statusText=hunting||mode?T("Attends la fin de la chasse et quitte le partage pour installer.","Finish the hunt and leave the shared session to install."):T("SHA-256 vérifié · Installer remplace l'EXE et conserve une sauvegarde.","SHA-256 verified · Install replaces the EXE and keeps a backup.");break;
-   case INSTALLED:statusText=T("Installation terminée · Ferme puis relance Eido Analyser.","Installed · Close and reopen Eido Analyser.");break;
-   case WRITE_ERROR:statusText=T("Échec · Vérifie les droits du dossier et les fichiers .new et .bak.","Failed · Check folder permissions and existing .new or .bak files.");break;
-   case RESTORE_ERROR:statusText=T("Restauration manuelle requise · Ancien EXE dans .0.11.0.bak","Manual recovery required · Original saved as .0.11.0.bak");break;
+   case INSTALLED:statusText=restartFailed?T("Relance impossible · Vérifie le fichier installé.","Restart failed · Check the installed file."):T("Installation vérifiée · Relance pour utiliser la nouvelle version.","Install verified · Restart to use the new version.");break;
+   case WRITE_ERROR:statusText=T("Échec · Vérifie les droits du dossier et l'espace disponible.","Failed · Check folder permissions and available space.");break;
+   case RESTORE_ERROR:statusText=T("Vérifie le dossier · Ancien EXE conservé en .bak","Check the app folder · Original saved as .bak");break;
   }
   panelText(dc,42,510,statusText);
   return;
@@ -233,7 +233,7 @@ static void paintSummary(H dc){
  char lineText[100];
  roundBox(dc,24,286,848,306,SURFACE,EDGE);
  label(dc,48,302,big,WHITE,T("Bilan de nuit","Night summary"));
- sprintf(lineText,"%d / %d   %s",s.full,s.attempts,T("runs complètes","full runs"));
+ sprintf(lineText,"%d trio%s  ·  %d Tera",s.full,s.full==1?"":"s",s.teras);
  label(dc,578,310,medium,OK,lineText);
  for(int j=0;j<3;j++){
   int x=48+274*j;
@@ -242,10 +242,14 @@ static void paintSummary(H dc){
   label(dc,x,384,medium,WHITE,lineText);
  }
  rect(dc,48,430,796,1,EDGE);
- panelText(dc,48,451,T("Meilleur temps","Best real time"));
- panelText(dc,322,451,T("Temps moyen","Average real time"));
+ int only=s.teras&&!s.full;
+ panelText(dc,48,451,only?T("Meilleure capture Tera","Best Tera capture"):T("Meilleur trio","Best tricap"));
+ panelText(dc,322,451,only?T("Moyenne Tera","Tera average"):T("Moyenne des trios","Tricap average"));
  panelText(dc,596,451,T("Runs incomplètes","Incomplete runs"));
- label(dc,48,475,big,GOLD,fmt(s.best));label(dc,322,475,big,WHITE,fmt(s.average));
- sprintf(lineText,"%d",s.attempts-s.full);label(dc,596,475,big,WHITE,lineText);
- panelText(dc,48,543,T("Dernière nuit disponible · Temps calculés sur les triples captures uniquement.","Latest available night · Times include triple captures only."));
+ label(dc,48,475,big,GOLD,fmt(only?s.teraBest:s.best));label(dc,322,475,big,WHITE,fmt(only?s.teraAverage:s.average));
+ sprintf(lineText,"%d",s.attempts-s.full-s.teras);label(dc,596,475,big,WHITE,lineText);
+ if(s.teras&&s.full){
+  sprintf(lineText,T("Tera seuls · Meilleur %s · Moyenne %s","Tera only · Best %s · Average %s"),fmt(s.teraBest),fmt(s.teraAverage));
+  panelText(dc,48,543,lineText);
+ }else panelText(dc,48,543,only?T("Tera seul · Du début de la run à la capture.","Tera only · Run start to capture."):T("Temps des triples captures uniquement.","Times include triple captures only."));
 }
