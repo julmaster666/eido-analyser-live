@@ -15,7 +15,13 @@ static int hexok(char*s){
  return 1;
 }
 static void snapshot(void){
- int n=hist.count,first=n?n-1:0;
+ int n=hist.count;
+ if(n&&bootUTC){
+  U utc;GetSystemTimeAsFileTime(&utc);
+  I age=(I)(utc/10000)-11644473600000LL-bootUTC-hist.runs[n-1].enc;
+  if(age>3000000)n=0;
+ }
+ int first=n?n-1:0;
  while(first>0&&hist.runs[n-1].enc>=hist.runs[first-1].enc&&hist.runs[n-1].enc-hist.runs[first-1].enc<=3000000&&n-first<16)first--;
  enter();outbound.count=n-first;memcpy(outbound.runs,hist.runs+first,(n-first)*sizeof(Run));revision++;leave();SetEvent(wake);
 }

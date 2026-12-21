@@ -14,7 +14,7 @@ static int tray(D op){
 #define USERKEY ((H)(I)-2147483647)
 #define PREFKEY "Software\\EidoAnalyser"
 static void prefs(int save){
- D v[12]={1,english,theme,site,alpha,locked,showClock,autoNight,toTray,diagnostics+2*autoCheck,0,0};
+ D v[12]={1,english,theme,site,alpha,locked,showClock,autoNight,toTray,diagnostics+2*autoCheck+4*!autoHud,0,0};
  D len=sizeof v;
  if(save){
   int r[4]={0};GetWindowRect(hud,r);v[10]=r[0];v[11]=r[1];
@@ -26,7 +26,7 @@ static void prefs(int save){
   }
  }else if(!RegGetValueA(USERKEY,PREFKEY,"Options",8,NULL,v,&len)&&len==sizeof v&&v[0]==1){
   english=!!v[1];theme=v[2]%5;site=!!v[3];alpha=v[4]==153||v[4]==204?v[4]:255;
-  locked=!!v[5];showClock=!!v[6];autoNight=!!v[7];toTray=!!v[8];diagnostics=v[9]&1;autoCheck=(v[9]>>1)&1;
+  locked=!!v[5];showClock=!!v[6];autoNight=!!v[7];toTray=!!v[8];diagnostics=v[9]&1;autoCheck=(v[9]>>1)&1;autoHud=!(v[9]&4);
   int x=v[10],y=v[11];
   if(x>=-64000&&x<=64000&&y>=-64000&&y<=64000){
    int r[]={x,y,x+16,y+16};
@@ -46,7 +46,7 @@ static char latest[32],digest[65];
 static unsigned char imageData[2097152];
 static D imageSize;
 static D getRemote(W*server,W*url,void*dest,D cap){
- H h=WinHttpOpen(L("EidoAnalyser/0.7"),1,NULL,NULL,0),c=NULL,q=NULL;
+ H h=WinHttpOpen(L("EidoAnalyser/0.8"),1,NULL,NULL,0),c=NULL,q=NULL;
  D disable=3,n=0,total=0,statusCode=0,len=4,got=0;
  U deadline=GetTickCount64()+30000;
  if(h&&WinHttpSetTimeouts(h,4000,4000,4000,5000))c=WinHttpConnect(h,server,443,0);
@@ -106,7 +106,7 @@ static int installUpdate(void){
  if(!n||n>=1024||exe[1]!=':'||!verified()||compareTag(latest)!=1)return WRITE_ERROR;
  memcpy(tmp,exe,n*2);memcpy(backup,exe,n*2);
  memcpy(tmp+n,L(".new"),sizeof(L".new"));
- memcpy(backup+n,L(".0.7.0-beta.bak"),sizeof(L".0.7.0-beta.bak"));
+ memcpy(backup+n,L(".0.8.0-beta.bak"),sizeof(L".0.8.0-beta.bak"));
  H f=CreateFileW(tmp,0x40000000,0,NULL,1,128,NULL);
  if(f==(H)-1)return WRITE_ERROR;
  int ok=WriteFile(f,imageData,imageSize,&written,NULL)&&written==imageSize&&FlushFileBuffers(f);

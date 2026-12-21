@@ -58,13 +58,9 @@ static void roster(char*s,int t){
   }
  }
 }
-static int rosterLabel(char*dst,Run*r){
- int known=0,n=0;
+static char*frameLabel(int index,Run*r){
+ int known=0;
  for(int i=0;i<4;i++)if(confirmed&&!strcmp(host,squad[i].name)&&*squad[i].frame&&strncmp(squad[i].frame,"Nova",4)&&strncmp(squad[i].frame,"AntiMatter",10))known=1;
  int duo=r->boss[1].shards[1]&&!r->boss[1].shards[2]&&r->boss[2].shards[1]&&!r->boss[2].shards[2]&&!squad[2].name[0];
- for(int i=0;i<4&&*squad[i].name;i++){
-  char*f=squad[i].frame;
-  n+=sprintf(dst+n,"%.14s / %.14s   ",squad[i].name,*f?f:known&&duo&&worm?"Nova ?":"?");
- }
- return n;
+ return *squad[index].frame?squad[index].frame:known&&duo&&worm?"Nova ?":"?";
 }

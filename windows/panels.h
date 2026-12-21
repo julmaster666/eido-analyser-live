@@ -1,14 +1,13 @@
 static int privacy;
-static int preferences,hosting,badCode;
+static int preferences,badCode;
 static H fieldBrush,sourceBox;
 static char opacity[24];
 static char *caption(int id){
  switch(id){
- case 1:return "Solo";
- case 2:return T("Créer un code","Create code");
+ case 2:return T("Créer une session","Create session");
  case 3:return T("Rejoindre","Join session");
- case 4:return joining||hosting?T("Annuler","Cancel"):T("Quitter","Leave session");
- case 5:return shown?T("Masquer l'overlay","Hide overlay"):T("Afficher l'overlay","Show overlay");
+ case 4:return joining?T("Annuler","Cancel"):T("Quitter","Leave session");
+ case 5:return autoHud?T("Overlay auto · Oui","Auto overlay · On"):T("Overlay auto · Non","Auto overlay · Off");
  case 6:return english?"English":"Français";
  case 7:return theme==1?T("Aurore","Aurora"):theme==2?T("Crépuscule","Dusk"):theme==3?"Orokin":theme==4?T("Ambre","Amber"):"Cetus";
  case 22:return "Options";
@@ -34,10 +33,10 @@ static char *caption(int id){
  case 15:return T("Coller","Paste code");
  case 16:return T("Reconnecter","Reconnect");
  case 17:return compact?T("Statistiques","Statistics"):T("Réduire","Collapse");
- case 18:return preferences?T("Terminé","Done"):available()&&!mode&&!local?T("Mise à jour","Update"):T("Réglages","Settings");
+ case 18:return preferences?T("Terminé","Done"):available()&&!mode&&!hunting?T("Mise à jour","Update"):T("Réglages","Settings");
  case 19:return showClock?T("Activé","On"):T("Désactivé","Off");
  case 20:return T("Replacer","Reset position");
- case 21:return hosting?T("Créer la session","Start hosting"):T("Confirmer","Confirm");
+ case 21:return T("Confirmer","Confirm");
  default:return "";
  }
 }
@@ -66,7 +65,7 @@ static void controls(void){
    EnableWindow(buttons[26],update!=CHECKING&&update!=FETCHING&&update!=INSTALLED&&update!=RESTORE_ERROR);
    if(available()&&digest[0]){
     place(29,492,451,188);
-    EnableWindow(buttons[29],(update!=READY&&update!=WRITE_ERROR)||(!mode&&!local));
+    EnableWindow(buttons[29],(update!=READY&&update!=WRITE_ERROR)||(!mode&&!hunting));
    }
    return;
   }
@@ -78,19 +77,18 @@ static void controls(void){
   return;
  }
  place(18,l+540,25,126);
- if(joining||hosting){
-  if(joining){place(0,l+16,147,455);place(15,l+494,143,156);}
+ if(joining){
+  place(0,l+16,147,455);place(15,l+494,143,156);
   place(4,l+16,219,192);place(21,l+224,219,426);
  }else{
-  if(!mode&&!local){place(1,l+16,151,186);place(2,l+214,151,210);place(3,l+436,151,214);}
+  if(!mode){place(2,l+16,155,310);place(3,l+338,155,312);}
   else if(mode==1){place(0,l+16,140,455);place(14,l+494,136,156);place(4,l+454,213,196);}
-  else{place(mode==2?16:2,l+16,151,310);place(4,l+338,151,312);}
-  place(5,l+16,mode==1?213:211,mode==1?208:local||mode?310:634);
-  if(mode||local)place(17,l+(mode==1?236:338),mode==1?213:211,mode==1?206:312);
+  else place(4,l+454,213,196);
+  if(hist.count||!compact)place(17,compact?l+465:573,compact?296:603,compact?201:105);
  }
- if(!compact&&hist.count)place(27,684,603,188);
- if(!compact&&!summary&&hist.count>1)for(int i=9;i<=11;i++)place(i,24+(i-9)*52,603,i==11?112:43);
- EnableWindow(buttons[1],canRead);EnableWindow(buttons[2],canRead&&netok);EnableWindow(buttons[3],netok);
+ if(!joining&&!compact&&hist.count)place(27,686,603,186);
+ if(!joining&&!compact&&!summary&&hist.count>1)for(int i=9;i<=11;i++)place(i,24+(i-9)*52,603,i==11?112:43);
+ EnableWindow(buttons[2],canRead&&netok);EnableWindow(buttons[3],netok);
  EnableWindow(buttons[9],hist.count>1&&view!=0);
  EnableWindow(buttons[10],view>=0&&view<hist.count-1);
 }
@@ -154,10 +152,10 @@ static void paintPreferences(H dc){
    case UNAVAILABLE:statusText=T("Version GitHub indisponible · Réessaie plus tard.","GitHub version unavailable · Try again later.");break;
    case FETCHING:statusText=T("Téléchargement et vérification SHA-256...","Downloading and verifying SHA-256...");break;
    case FAILED:statusText=T("Échec du téléchargement ou du SHA-256 · Installation bloquée.","Download or checksum failed · Installation blocked.");break;
-   case READY:statusText=local||mode?T("SHA-256 vérifié · Quitte la session avant installation.","SHA-256 verified · Leave the session before installing."):T("SHA-256 vérifié · Installer remplace l'EXE et conserve une sauvegarde.","SHA-256 verified · Install replaces the EXE and keeps a backup.");break;
+   case READY:statusText=hunting||mode?T("Attends la fin de la chasse et quitte le partage pour installer.","Finish the hunt and leave the shared session to install."):T("SHA-256 vérifié · Installer remplace l'EXE et conserve une sauvegarde.","SHA-256 verified · Install replaces the EXE and keeps a backup.");break;
    case INSTALLED:statusText=T("Installation terminée · Ferme puis relance Eido Analyser.","Installed · Close and reopen Eido Analyser.");break;
    case WRITE_ERROR:statusText=T("Échec · Vérifie les droits du dossier et les fichiers .new et .bak.","Failed · Check folder permissions and existing .new or .bak files.");break;
-   case RESTORE_ERROR:statusText=T("Restauration manuelle requise · Ancien EXE dans .0.7.0-beta.bak","Manual recovery required · Original saved as .0.7.0-beta.bak");break;
+   case RESTORE_ERROR:statusText=T("Restauration manuelle requise · Ancien EXE dans .0.8.0-beta.bak","Manual recovery required · Original saved as .0.8.0-beta.bak");break;
   }
   panelText(dc,42,510,statusText);
   return;
@@ -187,20 +185,23 @@ static void sessionPanel(H dc,int l){
   label(dc,l+16,107,medium,WHITE,T("Code de l'hôte","Host code"));
   panelText(dc,l+16,189,badCode?T("Code invalide. Vérifie les 32 caractères.","Invalid code. Check all 32 characters."):
     T("Colle le code, puis confirme ou appuie sur Entrée.","Paste your host's code, then confirm or press Enter."));
- }else if(hosting){
-  label(dc,l+16,109,medium,WHITE,T("Partager les temps ?","Share hunt timings?"));
-  panelText(dc,l+16,150,T("Le relais reçoit les temps et résultats des 16 dernières runs maximum sur 50 minutes.","The relay receives timings and results for up to 16 runs within 50 minutes."));
-  panelText(dc,l+16,177,T("Toute personne ayant le code peut les consulter. Aucun pseudo ni ligne brute.","Anyone with the code can view them. No names or raw log lines are shared."));
  }else if(mode==1){
   label(dc,l+16,104,font,WHITE,T("Code de session","Session code"));
-  panelText(dc,l+16,181,state==1?T("Envoie le code aux joueurs de ton escouade.","Send the code to your squad."):T("En attente du relais...","Waiting for relay..."));
+  panelText(dc,l+16,181,state==1?T("Même code pour toute l'escouade, entre les runs aussi.","Same code for the whole squad, across runs."):T("En attente du relais...","Waiting for relay..."));
  }else{
-  label(dc,l+16,108,medium,WHITE,mode==2?T("Session partagée","Shared session"):local?T("Chasse solo","Solo hunt"):T("Chasse aux Eidolons","Eidolon hunt"));
+  label(dc,l+16,108,medium,WHITE,mode==2?T("Session partagée","Shared session"):T("Solo automatique","Automatic solo"));
+  if(!mode){
+   panelText(dc,l+16,211,T("Créer une session partage les temps et résultats sur 50 min (16 runs max.) via le relais.","Creating a session shares up to 16 runs of timings and results over 50 minutes via the relay."));
+   panelText(dc,l+16,235,T("Toute personne avec le code peut les voir. Aucun pseudo ni ligne du journal.","Anyone with the code can view them. No names or raw log lines."));
+  }else{
+   panelText(dc,l+16,152,T("Timings de l'hôte · Reconnexion automatique","Host timings · Automatic reconnect"));
+   panelText(dc,l+16,179,T("Quitter la session réactive le mode solo.","Leave the session to resume automatic solo."));
+  }
  }
- if(phase.day&&notice&&compact&&!joining&&!hosting){
+ if(phase.day&&notice&&compact&&!joining){
   label(dc,l,298,font,notice==1?OK:GOLD,notice==1?T("Connexion rétablie","Connection restored"):T("Connexion perdue · Nouvelle tentative...","Disconnected · Retrying..."));
  }else if(compact){
-  label(dc,l,298,font,WHITE,T("Lecture seule   /   EE.log","Read-only   /   EE.log"));
+  label(dc,l,298,font,WHITE,mode==2?T("Client   /   Relais","Client   /   Relay"):T("Lecture seule   /   EE.log","Read-only   /   EE.log"));
   panelText(dc,l,325,mode==2?T("Client : aucun fichier de jeu ouvert.","Client mode opens no game files."):
    T("Seul EE.log est lu pour les temps. Aucune modification du jeu.","Only EE.log is read for timings. No game files are modified."));
   panelText(dc,l,349,T("Outil non officiel. Utilisation à tes risques.","Unofficial tool. Use at your own risk."));

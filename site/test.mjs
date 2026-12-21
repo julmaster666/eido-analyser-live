@@ -24,5 +24,19 @@ try{
  live=makeLive(()=>t)
  assert.equal(await send(4,row),key)
  assert.equal(await read(3),'D4:'+row)
- console.log('relay OK')
+ // Same invitation, three independent client cursors. One misses a revision.
+ const cursors=[0,0,0]
+ const sync=async(i,n)=>{
+  const reply=await read(cursors[i])
+  assert.equal(reply,'D'+n+':'+row.repeat(n))
+  cursors[i]=n
+ }
+ await send(5,row.repeat(5))
+ await Promise.all(cursors.map((_,i)=>sync(i,5)))
+ await send(6,row.repeat(6))
+ await Promise.all([sync(0,6),sync(2,6)])
+ await send(7,row.repeat(7))
+ await Promise.all(cursors.map((_,i)=>sync(i,7)))
+ assert.deepEqual(await Promise.all(cursors.map(read)),['SAME','SAME','SAME'])
+ console.log('relay OK · host + 3 clients')
 }finally{s.close()}

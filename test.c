@@ -35,5 +35,14 @@ int main(void){
  reset();assert(!hist.count);
  for(int i=1;i<=100;i++){char buf[200];sprintf(buf,"%d.001 Script [Info]: TeralystEncounter.lua: Starting Teralyst Encounter\n",i);sample(buf);}
  assert(hist.count==LIMIT&&hist.runs[0].enc==53001);
+ reset();
+ sample("1.000 Script [Info]: TeralystEncounter.lua: Starting Teralyst Encounter\n");
+ for(int k=1;k<=4;k++){
+  char buf[192];
+  sprintf(buf,"%d.000 Script [Info]: TeralystEncounter.lua: Shards Consumed = %d\n",k+1,k);
+  sample(buf);
+ }
+ sample("6.000 Script [Info]: TeralystEncounter.lua: Teralyst spawned\n");
+ for(int k=0;k<4;k++)assert(hist.runs[0].boss[0].shards[k]==2000+1000*k);
  puts("timing OK");
 }

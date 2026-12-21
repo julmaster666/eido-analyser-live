@@ -3,7 +3,7 @@
 #include "tail.h"
 #include "net.h"
 static H win,hud,inst,box,buttons[35],font,big,mono;
-static int local,english=1,site,theme,shown,alpha=255,locked,view=-1,lastSeen,netok;
+static int local,english=1,site,theme,shown,autoHud=1,hunting,alpha=255,locked,view=-1,lastSeen,netok;
 static int state,rtt,pendingSummary;
 static char info[200];
 #define T(a,b) (english?(b):(a))
@@ -53,7 +53,7 @@ static int copiedId,compact=1,joining,canRead,showClock=1;
 typedef struct {D type,id,item,action,flags;H child,dc;int r[4];U data;} DrawItem;
 static void button(DrawItem*b){
  int i=b->id,w=b->r[2],h=b->r[3],down=b->flags&1,disabled=b->flags&4;
- int active=(i==5&&shown)||(i==13&&locked)||(i==19&&showClock)||(i==23&&autoNight)||(i==24&&toTray)||(i==25&&diagnostics);
+ int active=(i==5&&autoHud)||(i==13&&locked)||(i==19&&showClock)||(i==23&&autoNight)||(i==24&&toTray)||(i==25&&diagnostics);
  active|=(preferences&&((i==32&&!advanced&&!privacy)||(i==22&&advanced)||(i==30&&privacy)));
  if(i>=33){
   rect(b->dc,0,0,w,h,mix(SURFACE,i==34?0x405bee:OK,amount[i]));
@@ -86,7 +86,7 @@ static void paint(H w,H dc){
  if(ix<0){
   rect(dc,24,280,848,145,PANEL);
   label(dc,50,304,medium,WHITE,local&&!fileState?T("EE.log introuvable","Log unavailable"):T("Aucune chasse détectée","No hunt detected"));
-  label(dc,50,355,font,DIM,local?"%LOCALAPPDATA%\\Warframe\\EE.log":mode?T("En attente de l'hôte","Waiting for host"):T("Choisis Solo, crée un code ou rejoins un hôte.","Select Solo, host a session or join a host."));
+  label(dc,50,355,font,DIM,local?"%LOCALAPPDATA%\\Warframe\\EE.log":mode?T("En attente de l'hôte","Waiting for host"):T("En attente du journal ou d'une session.","Waiting for EE.log or a shared session."));
   return;
  }else{
   Run*r=hist.runs+ix;int best=NONE;
@@ -118,7 +118,14 @@ static void paint(H w,H dc){
    }
   }
  }
- if(local&&hist.count&&rosterLabel(s,&hist.runs[hist.count-1])){int clip[]={258,610,678,643};SelectObject(dc,font);SetTextColor(dc,DIM);DrawTextA(dc,s,-1,clip,32|0x8000|0x800);}
+ if(local&&hist.count){
+  for(int i=0;i<4&&squad[i].name[0];i++){
+   int x=248+161*(i%2),y=605+22*(i/2),clip[]={x,y,x+155,y+22};
+   char player[64];
+   sprintf(player,"%.14s / %.14s",squad[i].name,frameLabel(i,&hist.runs[hist.count-1]));
+   SelectObject(dc,tiny);SetTextColor(dc,DIM);DrawTextA(dc,player,-1,clip,32|0x8000|0x800);
+  }
+ }
 }
 static void draw(H w){
  U ps[16];int r[4]={0};H target=BeginPaint(w,ps);
@@ -135,7 +142,7 @@ static void tick(void){
  if(done){
   update=done;
   if(preferences&&advanced)controls();
-  else if(!preferences&&!hosting&&!joining&&!mode&&!local&&available()){
+  else if(!preferences&&!joining&&!mode&&!hunting&&available()){
    SetWindowTextA(buttons[18],caption(18));InvalidateRect(buttons[18],NULL,0);
   }
   InvalidateRect(win,NULL,0);
@@ -173,18 +180,33 @@ static void tick(void){
   if(prior==1||(state==1&&lost)){lost=state!=1;notice=state==1?1:2;noticeUntil=now+3500;}
  }
  int current=hist.count?hist.runs[hist.count-1].enc:0;
+ int wasHunting=hunting;
+ Run*latestRun=hist.count?hist.runs+hist.count-1:NULL;
+ I age=bootUTC?(I)(utc/10000)-11644473600000LL-bootUTC-current:0;
+ hunting=latestRun&&!latestRun->exit&&(mode==2||(local&&fileState==1&&age>=-3000&&age<3000000));
+ if(shown!=(autoHud&&hunting)){
+  shown=autoHud&&hunting;
+  if(shown)renderHud();
+  ShowWindow(hud,shown?4:0);
+ }
+ if(hunting!=wasHunting){
+  if(mode==1&&!hunting&&fileState==1&&latestRun&&!latestRun->exit)snapshot();
+  dirty=1;
+  if(preferences&&advanced)controls();
+  if(!preferences){SetWindowTextA(buttons[18],caption(18));InvalidateRect(buttons[18],NULL,0);}
+ }
  if(current!=lastRun){
   if(current&&summary){summary=0;controls();}
   lastRun=current;
  }
  if(!current)armed=0;
  else if(!p.day&&fileState!=2){
-  I age=(I)(utc/10000)-11644473600000LL-bootUTC-current;
+
   armed=mode==2||!bootUTC||(age>=-2000&&age<=3003000);
  }
  if(dawn&&armed&&autoNight)pendingSummary=1;
  if(!autoNight||!current||!p.day)pendingSummary=0;
- if(pendingSummary&&!preferences&&!hosting&&!joining){
+ if(pendingSummary&&!preferences&&!joining){
   pendingSummary=0;
   summary=1;compact=0;sizeWindow();controls();dirty=1;
  }
@@ -193,9 +215,9 @@ static void tick(void){
   char*who=mode==1?T("Hôte","Host"):"Client";
   if(state==1)sprintf(info,"%s   /   %s   %d ms",who,T("En ligne","Online"),rtt);
   else sprintf(info,"%s   /   %s",who,state==2?T("Hôte absent","Host offline"):T("Connexion...","Connecting..."));
- }else sprintf(info,"%s",local?(fileState==1?"Solo   /   EE.log":fileState==2?T("Lecture...","Reading..."):T("EE.log indisponible","EE.log unavailable")):T("Prêt   /   Hors ligne","Ready   /   Offline"));
+ }else sprintf(info,"%s",local?(fileState==1?"Solo   /   EE.log":fileState==2?T("Lecture...","Reading..."):T("EE.log indisponible","EE.log unavailable")):T("EE.log indisponible","EE.log unavailable"));
  if(mode==1&&state==1&&!fileState)sprintf(info,T("En ligne  /  EE.log absent","Online  /  EE.log missing"));
- if(oldCount!=hist.count){if(view>=hist.count)view=-1;if(!preferences&&!compact)controls();}
+ if(oldCount!=hist.count){if(view>=hist.count)view=-1;if(!preferences&&!joining)controls();}
  if(dirty||old!=fileState){
   InvalidateRect(win,NULL,0);
   if(shown&&(oldCount!=hist.count||prior!=state||old!=fileState||hudDirty))renderHud();
@@ -220,16 +242,16 @@ static void action(int id){
    MessageBoxA(win,"https://github.com/julmaster666/eido-analyser-live","GitHub",64);
   return;
  }
- if(id==18){privacy=0;advanced=!preferences&&!mode&&!local&&available();preferences=!preferences;sizeWindow();controls();redraw();if(joining&&!preferences)SetFocus(box);return;}
+ if(id==18){privacy=0;advanced=!preferences&&!mode&&!hunting&&available();preferences=!preferences;sizeWindow();controls();redraw();if(joining&&!preferences)SetFocus(box);return;}
  if(id==15&&joining){SetFocus(box);SendMessageA(box,177,0,-1);SendMessageA(box,0x302,0,0);badCode=0;redraw();return;}
- if(id==3||id==2){
-  if(mode||preferences)return;
-  joining=id==3;hosting=id==2;badCode=0;controls();
-  SetFocus(joining?box:buttons[21]);redraw();return;
+ if(id==3){
+  if(mode||preferences||joining)return;
+  joining=1;badCode=0;controls();SetFocus(box);redraw();return;
  }
- if(id==4&&(joining||hosting)){joining=hosting=badCode=0;SetWindowTextA(box,"");controls();redraw();return;}
- if(id==21){if(!joining&&!hosting)return;id=joining?3:2;}
- if(id<=4){
+ if(id==4&&joining){joining=badCode=0;SetWindowTextA(box,"");controls();redraw();return;}
+ if(id==21){if(!joining||mode)return;id=3;}
+ if(id==2||id==3||id==4){
+  if(preferences||(id==2&&joining)||(id==4&&!mode))return;
   unsigned char rnd[16];char key[128]={0},viewer[33]={0};
   if(id==2){
    if(mode||!netok||!canRead)return;
@@ -247,12 +269,15 @@ static void action(int id){
    if(!hexok(key)){badCode=1;SetFocus(box);redraw();return;}
   }
   pendingSummary=summary=notice=0;state=0;if(id==4)logState(4);
-  joining=hosting=badCode=0;
+  joining=badCode=0;
   if(id==4){
-   SetTimer(win,1,125,NULL);shown=0;ShowWindow(hud,0);
+   SetTimer(win,1,125,NULL);
    if(!compact){compact=1;sizeWindow();}
   }
-  if(id!=2||!local){local=id==1||id==2;reset();offset=0;fileState=0;view=-1;}
+  if(id==3||mode==2){
+   local=id!=3&&canRead;reset();offset=0;fileState=0;view=-1;
+   hunting=0;SetTimer(win,1,125,NULL);
+  }
   copiedId=0;copied=0;
   enter();generation++;mode=id==2?1:id==3?2:0;status=latency=0;
   memset(secret,0,33);memset(code,0,33);
@@ -263,7 +288,7 @@ static void action(int id){
   else SetEvent(wake);
   SendMessageA(box,0xcf,mode!=0,0);
   SetWindowTextA(box,mode?code:"");
- }else if(id==5){shown=!shown;if(shown)renderHud();ShowWindow(hud,shown?4:0);}
+ }else if(id==5){autoHud=!autoHud;prefs(1);}
  else if(id==6)english=!english;
  else if(id==7)theme=(theme+1)%5;
  else if(id==8)site=!site;
@@ -285,7 +310,7 @@ static void action(int id){
  else if(id==28){autoCheck=!autoCheck;prefs(1);if(autoCheck&&update==IDLE)checkNow(0);}
  else if(id==29&&available()&&digest[0]){
   if(update==READY||update==WRITE_ERROR){
-   if(!mode&&!local)update=installUpdate();
+   if(!mode&&!hunting)update=installUpdate();
   }else checkNow(1);
  }
  else if(id==27)summary=!summary;
@@ -306,7 +331,7 @@ static I proc(H w,D msg,U wp,I lp){
  if(msg==43&&wp>0&&wp<=34&&lp&&((DrawItem*)lp)->id==wp){button((DrawItem*)lp);return 1;}
  if(msg==20)return 1;
  if(w==hud&&msg==132)return locked?-1:2;
- if(msg==16){if(w==win){if(hidden)tray(2);ExitProcess(0);}else{shown=0;ShowWindow(w,0);controls();}return 0;}
+ if(msg==16){if(w==win){if(hidden)tray(2);ExitProcess(0);}else{shown=autoHud=0;ShowWindow(w,0);prefs(1);controls();}return 0;}
  if(w==win&&msg==132){
   int bounds[4];if(GetWindowRect(win,bounds)){
    int y=(short)(lp>>16)-bounds[1],x=(short)lp-bounds[0];
@@ -355,9 +380,9 @@ void start(void){
  box=CreateWindowExA(0,"EDIT","",0x40010080,0,0,10,30,win,(H)50,inst,NULL);
  SendMessageA(box,48,(U)mono,1);SendMessageA(box,197,120,0);
  if(!box||!sourceBox||!fieldBrush)ExitProcess(6);
- prefs(0);if(autoCheck)checkNow(0);canRead=prepare();if(canRead)SetWindowTextW(sourceBox,path);else SetWindowTextA(sourceBox,"%LOCALAPPDATA%\\Warframe\\EE.log");controls();tick();ShowWindow(win,1);SetTimer(win,1,125,NULL);
+ prefs(0);if(autoCheck)checkNow(0);canRead=prepare();local=canRead;if(canRead)SetWindowTextW(sourceBox,path);else SetWindowTextA(sourceBox,"%LOCALAPPDATA%\\Warframe\\EE.log");controls();tick();ShowWindow(win,1);SetTimer(win,1,125,NULL);
  U message[12];while(GetMessageA(message,NULL,0,0)>0){
-  if((D)message[1]==256&&message[2]==27&&(joining||hosting||preferences)){action(preferences?18:4);continue;}
+  if((D)message[1]==256&&message[2]==27&&(joining||preferences)){action(preferences?18:4);continue;}
   if((D)message[1]==256&&message[2]==13&&GetFocus()==box&&joining){action(21);continue;}
   if(!IsDialogMessageA(win,message)){TranslateMessage(message);DispatchMessageA(message);}
  }
