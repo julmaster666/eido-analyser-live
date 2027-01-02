@@ -277,7 +277,7 @@ if ($TestLocation -eq '.') {
     if ([UI]::Text($w,55) -ne 'Démo') { throw 'French demo' }
     ClickControl $w 6
     Write-Host 'All eleven theme choices verified'
-    Write-Host 'Cetus day and night, walker position, switch pixels, startup notification and GitHub shortcut verified'
+    Write-Host 'Reduced navigation text at 65, 77, 78, 80 and 83 percent, Cetus and switch pixels verified'
     [UI]::SendMessage([UI]::GetDlgItem($w,46),245,0,0) | Out-Null
     ClickPoint $w 820 411 1326
     ClickPoint $w 820 411 1326 514

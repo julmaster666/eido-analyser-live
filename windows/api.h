@@ -186,3 +186,6 @@ API(gdi32,int,Ellipse,H,int,int,int,int);
 API(gdi32,int,GetTextFaceA,H,int,char*);
 API(gdi32,int,GetClipBox,H,int*);
 API(user32,int,IsIconic,H);
+API(gdi32,int,SetStretchBltMode,H,int);
+API(gdi32,int,SetBrushOrgEx,H,int,int,H);
+API(gdi32,int,StretchBlt,H,int,int,int,int,H,int,int,int,int,D);

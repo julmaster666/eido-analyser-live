@@ -145,18 +145,18 @@ static void drawButton(DrawItem*b){
 static void button(DrawItem*b){
  int width=b->r[2],height=b->r[3];
  if(width<=0||height<=0)return;
- H buffer=CreateCompatibleDC(b->dc),image=buffer?CreateCompatibleBitmap(b->dc,width,height):NULL;
+ H buffer=CreateCompatibleDC(b->dc),image=buffer?CreateCompatibleBitmap(b->dc,width*samples(),height*samples()):NULL;
  H old=image?SelectObject(buffer,image):NULL;
  DrawItem item=*b;
  if(old)item.dc=buffer;
  int saved=SaveDC(item.dc);
  if(saved){
   // Clear the physical edges too when the logical size rounds down.
-  rect(item.dc,0,0,width,height,SURFACE);
+  rect(item.dc,0,0,width*samples(),height*samples(),SURFACE);
   item.r[2]=(width*100+zoom/2)/zoom;
   item.r[3]=(height*100+zoom/2)/zoom;
   mapUi(item.dc);drawButton(&item);RestoreDC(item.dc,saved);
-  if(old)BitBlt(b->dc,0,0,width,height,buffer,0,0,0xcc0020);
+  if(old)presentUi(b->dc,0,0,width,height,buffer);
  }
  if(old)SelectObject(buffer,old);
  if(image)DeleteObject(image);
@@ -206,7 +206,7 @@ static void paint(H w,H dc){
    rect(dc,18,designHeight()-54,rail()-36,1,line);
   }
  }
- SetViewportOrgEx(dc,px(pageX()),px(pageY()),NULL);
+ SetViewportOrgEx(dc,raster(pageX()),raster(pageY()),NULL);
  int ix=view<0||view>=hist.count?hist.count-1:view,l=left();
  char s[400];
  if(preferences){paintPreferences(dc);return;}
@@ -251,7 +251,7 @@ static void draw(H w){
  if(paintWalker(target)||paintCountdown(target)){EndPaint(w,ps);return;}
  GetClientRect(w,r);
  int width=windowWidth(),height=designHeight();
- H dc=CreateCompatibleDC(target),bmp=CreateCompatibleBitmap(target,r[2],r[3]);
+ H dc=CreateCompatibleDC(target),bmp=CreateCompatibleBitmap(target,r[2]*samples(),r[3]*samples());
  H surface=dc&&bmp?dc:target;
  H old=surface==dc?SelectObject(dc,bmp):NULL;
  int saved=SaveDC(surface);
@@ -260,7 +260,7 @@ static void draw(H w){
  for(int n=0;n<3;n++)stroke(surface,width-6,height-6-n*4,width-6-n*4,height-6,DIM);
  RestoreDC(surface,saved);
  if(old){
-  BitBlt(target,0,0,r[2],r[3],dc,0,0,0xcc0020);
+  presentUi(target,0,0,r[2],r[3],dc);
   SelectObject(dc,old);
  }
  if(bmp)DeleteObject(bmp);
@@ -685,7 +685,7 @@ static void btn(int id,int x,int y,int width){
  if(!b)ExitProcess(5);
  buttons[id]=b;originals[id]=(H)SetWindowLongPtrA(b,-4,(I)hoverProc);SendMessageA(b,0x30,(U)font,1);
 }
-static H makefont(int px,int weight,char*face){return CreateFontA(-px,0,0,0,weight,0,0,0,1,0,0,5,0,face);}
+static H makefont(int px,int weight,char*face){return CreateFontA(-px,0,0,0,weight,0,0,0,1,0,0,4,0,face);}
 // GDI silently substitutes a different family on older Windows releases.
 static int hasFace(char *family){
  H dc=CreateCompatibleDC(NULL),probe=makefont(16,400,family);
@@ -716,7 +716,7 @@ static __attribute__((noinline)) void runApp(void){
  iconFont=makefont(16,400,hasFace("Segoe Fluent Icons")?"Segoe Fluent Icons":"Segoe MDL2 Assets");
  homeTitle=makefont(34,650,strong);homeTime=makefont(48,600,"Consolas");
  homeBody=makefont(18,400,regular);homeButton=makefont(18,600,strong);
- navText=makefont(14,400,regular);navStrong=makefont(14,600,strong);buttonText=makefont(15,600,strong);
+ navText=makefont(15,400,regular);navStrong=makefont(15,600,strong);buttonText=makefont(15,600,strong);
  medium=makefont(22,600,strong);tiny=makefont(14,400,regular);font=makefont(15,400,regular);big=makefont(28,650,strong);mono=makefont(18,600,"Consolas");
  win=CreateWindowExA(0x02000000,wc.name,"Eido Analyser",0x820a0000,36,15,FRAME_WIDTH,FRAME_HEIGHT,NULL,NULL,inst,NULL);
  hud=CreateWindowExA(0x08080088,wc.name,"Eido Overlay",0x80000000,40,40,HW,HH,NULL,NULL,inst,NULL);

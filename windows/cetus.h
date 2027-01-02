@@ -76,10 +76,24 @@ static int paintWalker(H dc){
  if(!wideHome()||phase.day||!sceneReady||GetClipBox(dc,r)!=2)return 0;
  int x=pageX()+SCENE_X,y=pageY()+SCENE_Y;
  if(r[0]!=px(x+316)||r[1]!=px(y+50)||r[2]!=px(x+486)||r[3]!=px(y+123))return 0;
- int state=SaveDC(dc);
- if(!state)return 0;
- mapUi(dc);SetViewportOrgEx(dc,px(pageX()),px(pageY()),NULL);
- drawLandscape(dc);
- RestoreDC(dc,state);
- return 1;
+ // Use the same filter and pixel origin as the full banner. Only the
+ // small moving rectangle is allocated and copied on animation ticks.
+ int width=r[2]-r[0],height=r[3]-r[1],ok=0;
+ H back=CreateCompatibleDC(dc);
+ H image=back?CreateCompatibleBitmap(dc,width*samples(),height*samples()):NULL;
+ H old=image?SelectObject(back,image):NULL;
+ if(old){
+  int state=SaveDC(back);
+  if(state){
+   mapUi(back);
+   SetViewportOrgEx(back,raster(pageX())-r[0]*samples(),raster(pageY())-r[1]*samples(),NULL);
+   drawLandscape(back);
+   RestoreDC(back,state);
+   ok=presentUi(dc,r[0],r[1],width,height,back);
+  }
+  SelectObject(back,old);
+ }
+ if(image)DeleteObject(image);
+ if(back)DeleteDC(back);
+ return ok;
 }

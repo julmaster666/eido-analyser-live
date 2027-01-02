@@ -24,16 +24,16 @@ static int paintCountdown(H target){
  countdownBounds(area);
  for(int i=0;i<4;i++)if(clip[i]!=area[i])return 0;
  int width=area[2]-area[0],height=area[3]-area[1];
- H dc=CreateCompatibleDC(target),bmp=dc?CreateCompatibleBitmap(target,width,height):NULL;
+ H dc=CreateCompatibleDC(target),bmp=dc?CreateCompatibleBitmap(target,width*samples(),height*samples()):NULL;
  H old=bmp?SelectObject(dc,bmp):NULL;
  int ok=0;
  if(old){
-  rect(dc,0,0,width,height,mix(SURFACE,OK,1));
+  rect(dc,0,0,width*samples(),height*samples(),mix(SURFACE,OK,1));
   SetBkMode(dc,1);mapUi(dc);
-  SetViewportOrgEx(dc,px(pageX())-area[0],px(pageY())-area[1],NULL);
+  SetViewportOrgEx(dc,(px(pageX())-area[0])*samples(),(px(pageY())-area[1])*samples(),NULL);
   drawCountdown(dc,phase.day?GOLD:OK);
   SetViewportOrgEx(dc,0,0,NULL);SetMapMode(dc,1);
-  ok=BitBlt(target,area[0],area[1],width,height,dc,0,0,0xcc0020);
+  ok=presentUi(target,area[0],area[1],width,height,dc);
   SelectObject(dc,old);
  }
  if(bmp)DeleteObject(bmp);

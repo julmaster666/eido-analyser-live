@@ -3,6 +3,7 @@
 ## 0.17.1
 
 ### A new look for Cetus
+- Smoother text, icons, controls and scenery when shrinking the window.
 - Home now shows a larger countdown and the website’s sunrise, moonlit lake and walking Eidolon. The animation pauses during hunts and when Home is hidden or minimized.
 - Session controls stay together beneath the timer. Compact mode remains available.
 - Refined typography, Windows icons, button states and sidebar selection. Settings use lighter separators and aligned switches.

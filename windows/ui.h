@@ -29,7 +29,7 @@ static void refreshEditFont(void){
  H next=CreateFontA(-px(18),0,0,0,600,0,0,0,1,0,0,5,0,"Consolas");
  if(!next)return;
  SendMessageA(box,48,(U)next,1);SendMessageA(hexBox,48,(U)next,1);
- H source=CreateFontA(-px(16),0,0,0,400,0,0,0,1,0,0,5,0,"Segoe UI");
+ H source=CreateFontA(-(px(16)<12?12:px(16)),0,0,0,400,0,0,0,1,0,0,5,0,"Segoe UI");
  if(source){
   SendMessageA(sourceBox,48,(U)source,1);
   if(sourceFont)DeleteObject(sourceFont);
@@ -66,12 +66,28 @@ static char*helpFor(int id){
  default:return NULL;
  }
 }
-// Device-space rasterization: map logical coordinates before drawing glyphs.
+// Keep hit testing and child coordinates in physical pixels. Only the
+// off-screen drawing surface gets extra samples at reduced window sizes.
+static int samples(void){return zoom<100?2:1;}
+static int raster(int n){return px(n)*samples();}
+static void smoothScaling(H dc){
+ SetStretchBltMode(dc,4); // HALFTONE, never merge color bits with BLACKONWHITE
+ SetBrushOrgEx(dc,0,0,NULL);
+}
 static void mapUi(H dc){
+ smoothScaling(dc);
  if(zoom==100)return;
  SetMapMode(dc,8);
  SetWindowExtEx(dc,100,100,NULL);
- SetViewportExtEx(dc,zoom,zoom,NULL);
+ SetViewportExtEx(dc,zoom*samples(),zoom*samples(),NULL);
+}
+static int presentUi(H dst,int x,int y,int width,int height,H src){
+ if(samples()==1)return BitBlt(dst,x,y,width,height,src,0,0,0xcc0020);
+ int saved=SaveDC(dst);
+ smoothScaling(dst);
+ int ok=StretchBlt(dst,x,y,width,height,src,0,0,width*2,height*2,0xcc0020);
+ if(saved)RestoreDC(dst,saved);
+ return ok;
 }
 static int preferredZoom=100;
 static H navText,navStrong,buttonText,homeTitle,homeTime,homeBody,homeButton;

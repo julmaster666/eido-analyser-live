@@ -287,7 +287,7 @@ static void paintPreferences(H dc){
   if(stage<6)rect(dc,40,516,362,28,SURFACE);
  }
  if(colorsOpen){paintColors(dc);return;}
- SetViewportOrgEx(dc,px(pageX()+410),px(pageY()),NULL);
+ SetViewportOrgEx(dc,raster(pageX()+410),raster(pageY()),NULL);
  {
   roundBox(dc,26,91,670,160,SURFACE,SURFACE);
   roundBox(dc,26,260,670,136,SURFACE,SURFACE);
@@ -337,7 +337,7 @@ static void paintPreferences(H dc){
    case RESTORE_ERROR:statusText=T("Vérifie le dossier · Ancien EXE conservé en .bak","Check the app folder · Original saved as .bak");break;
   }
   panelText(dc,42,510,statusText);
-  SetViewportOrgEx(dc,px(pageX()),px(pageY()),NULL);
+  SetViewportOrgEx(dc,raster(pageX()),raster(pageY()),NULL);
  }
 }
 #include "home.h"
@@ -362,12 +362,12 @@ static void sessionPanel(H dc,int l){
  // Use a shared pixel center for the badge and its mark, independent of font bearings.
  int saved=SaveDC(dc);
  if(saved){
-  int cx=px(cycle+3+filled),cy=(px(46)+px(53))/2;
+  int cx=raster(cycle+3+filled),cy=(raster(46)+raster(53))/2;
   SetMapMode(dc,1);
-  int radius=px(11);
+  int radius=raster(11);
   roundBox(dc,cx-radius,cy-radius,2*radius+1,2*radius+1,BASE,EDGE);
   if(phase.day){
-   int r=px(3),ray=px(7),diag=px(5);
+   int r=raster(3),ray=raster(7),diag=raster(5);
    roundBox(dc,cx-r,cy-r,2*r+1,2*r+1,c,c);
    for(int sign=-1;sign<=1;sign+=2){
     for(int k=ray-1;k<=ray;k++){
@@ -380,7 +380,7 @@ static void sessionPanel(H dc,int l){
     }
    }
   }else{
-   int r=px(6),shift=px(3);
+   int r=raster(6),shift=raster(3);
    roundBox(dc,cx-r,cy-r,2*r+1,2*r+1,c,c);
    roundBox(dc,cx-r+shift,cy-r-shift,2*r+1,2*r+1,BASE,BASE);
   }

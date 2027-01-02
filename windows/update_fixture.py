@@ -56,13 +56,23 @@ static void verifyLabels(H target){
   if(seen<40)ExitProcess(82);
  }
  int originalZoom=zoom;
- int scales[]={65,77,80,83,100,113,125,147,150};
- for(int n=0;n<9;n++){
+ int scales[]={65,77,78,80,83,100,113,125,147,150};
+ for(int n=0;n<10;n++){
   zoom=scales[n];
   int w=px(156),h=px(36);
   rect(dc,0,0,w,h,0xffffff);
   DrawItem nav={1,HOME,0,1,0,buttons[HOME],dc,{0,0,w,h},0};
   button(&nav);
+  if(zoom<100){
+   // A reduced curve and its text must contain interpolated pixels.
+   int shades=0;
+   for(int y=0;y<h;y++)for(int x=px(36);x<w;x++){
+    D c=GetPixel(dc,x,y);
+    int red=c&255;
+    if(red>(int)(sidebarColor()&255)+5&&red<(int)(DIM&255)-5)shades++;
+   }
+   if(shades<4)ExitProcess(83);
+  }
   for(int x=0;x<w;x++)if(GetPixel(dc,x,h-1)==0xffffff)ExitProcess(77);
   for(int y=0;y<h;y++)if(GetPixel(dc,w-1,y)==0xffffff)ExitProcess(78);
  }
