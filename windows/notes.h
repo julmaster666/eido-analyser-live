@@ -8,7 +8,7 @@ static void paintNotes(H dc){
 
  };
  char *details[][3]={
-  {T("Le compte à rebours de Cetus change de décor selon le cycle et le thème.","The Cetus countdown changes scenery with the cycle and your theme."),
+  {T("Le paysage du site suit le cycle de Cetus. La nuit, un Eidolon traverse la rive.","The website’s landscape follows the Cetus cycle. At night, an Eidolon walks along the shore."),
    T("La page active reprend la couleur du thème. Les icônes et les textes sont plus lisibles.","The active page uses your theme color, with refreshed icons and typography."),
    T("Les interrupteurs sont alignés et les bordures plus discrètes. L’overlay reste identique.","Aligned switches and softer borders. The in-game overlay stays the same.")},
   {T("Le texte et les boutons restent nets quand tu agrandis la fenêtre.","Text and controls render at the size of your window."),

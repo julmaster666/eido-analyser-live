@@ -3,7 +3,7 @@
 ## 0.17.1
 
 ### A new look for Cetus
-- Home now shows a larger countdown and a themed landscape that changes between day and night.
+- Home now shows a larger countdown and the website’s sunrise, moonlit lake and walking Eidolon. The animation pauses during hunts and when Home is hidden or minimized.
 - Session controls stay together beneath the timer. Compact mode remains available.
 - Refined typography, Windows icons, button states and sidebar selection. Settings use lighter separators and aligned switches.
 - All eleven themes and both languages remain available. No changes to the in-game overlay or hunt timings.

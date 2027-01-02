@@ -42,6 +42,19 @@ static void verifyLabels(H target){
  H dc=CreateCompatibleDC(target),bmp=CreateCompatibleBitmap(target,260,70);
  if(!dc||!bmp)ExitProcess(74);
  H old=SelectObject(dc,bmp);
+ // Verify both scenes and motion without changing the player's clock.
+ prepareScene(1,BASE);
+ D sun=landscape[63][415];
+ prepareScene(0,BASE);
+ if(sun==landscape[63][415])ExitProcess(81);
+ for(int t=0;t<56000;t+=83)strideFrame(t);
+ for(int pass=0;pass<2;pass++){
+  strideFrame(pass?22000:6000);
+  int seen=0,start=pass?404:348;
+  for(int y=54;y<107;y++)for(int x=start;x<start+54;x++)
+   if(landscape[y][x]==0x0c1427)seen++;
+  if(seen<40)ExitProcess(82);
+ }
  int originalZoom=zoom;
  int scales[]={65,77,80,83,100,113,125,147,150};
  for(int n=0;n<9;n++){

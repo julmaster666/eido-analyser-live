@@ -248,7 +248,7 @@ static void paint(H w,H dc){
 }
 static void draw(H w){
  U ps[16];int r[4]={0};H target=BeginPaint(w,ps);
- if(paintCountdown(target)){EndPaint(w,ps);return;}
+ if(paintWalker(target)||paintCountdown(target)){EndPaint(w,ps);return;}
  GetClientRect(w,r);
  int width=windowWidth(),height=designHeight();
  H dc=CreateCompatibleDC(target),bmp=CreateCompatibleBitmap(target,r[2],r[3]);
@@ -659,7 +659,8 @@ static I proc(H w,D msg,U wp,I lp){
  }
  if(w==win&&msg==0x8005){tick();return 0;}
  if(msg==275&&w==win){
-  if(wp==4){KillTimer(win,4);tick();}
+  if(wp==9)stepWalker();
+  else if(wp==4){KillTimer(win,4);tick();}
   else if(wp==5){KillTimer(win,5);tip=hot;InvalidateRect(win,NULL,0);}
   else if(wp==6)animateRow();
   else if(wp==7){KillTimer(win,7);toast=NULL;InvalidateRect(win,NULL,0);}

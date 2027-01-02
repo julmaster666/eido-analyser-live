@@ -1,10 +1,4 @@
-// Device-independent points, rendered directly into the main window's back buffer.
-static void ridge(H dc,int *points,int count,D ink){
- H brush=CreateSolidBrush(ink),pen=CreatePen(0,1,ink);
- H oldBrush=SelectObject(dc,brush),oldPen=SelectObject(dc,pen);
- Polygon(dc,points,count);
- SelectObject(dc,oldPen);SelectObject(dc,oldBrush);DeleteObject(pen);DeleteObject(brush);
-}
+#include "cetus.h"
 static void disc(H dc,int x,int y,int radius,D ink){
  H brush=CreateSolidBrush(ink),pen=CreatePen(0,1,ink);
  H oldBrush=SelectObject(dc,brush),oldPen=SelectObject(dc,pen);
@@ -49,22 +43,7 @@ static int paintCountdown(H target){
 static void cetusBanner(H dc){
  D light=phase.day?GOLD:OK,sky=mix(SURFACE,OK,1);
  roundBox(dc,48,105,1054,169,sky,sky);
- // Layered horizon. No texture, network request or animation clock.
- disc(dc,925,185,63,mix(sky,light,1));
- disc(dc,925,185,49,mix(sky,light,2));
- disc(dc,925,185,35,mix(sky,light,10));
- if(!phase.day)disc(dc,938,174,31,mix(sky,light,2));
- int far[]={490,261,615,213,653,220,721,174,753,199,768,194,810,221,853,200,911,232,997,178,1016,190,1036,182,1100,222,1100,261};
- int near[]={470,263,622,237,684,213,715,220,774,194,862,242,903,230,940,235,1016,206,1051,213,1100,196,1100,263};
- int shore[]={447,264,562,252,605,240,652,244,685,235,723,249,797,254,841,247,879,255,992,232,1020,237,1100,220,1100,264};
- ridge(dc,far,sizeof far/(2*sizeof(int)),mix(sky,light,3));
- ridge(dc,near,sizeof near/(2*sizeof(int)),mix(sky,OK,1));
- ridge(dc,shore,sizeof shore/(2*sizeof(int)),SURFACE);
- rect(dc,470,262,630,3,SURFACE);
- if(!phase.day){
-  int stars[][2]={{578,167},{649,146},{693,172},{767,139},{833,160},{997,136},{1056,163}};
-  for(int i=0;i<7;i++)rect(dc,stars[i][0],stars[i][1],2,2,light);
- }
+ drawLandscape(dc);
  label(dc,78,126,buttonText,light,phase.day?T("CETUS   /   NUIT DANS","CETUS   /   NIGHT IN"):T("CETUS   /   JOUR DANS","CETUS   /   DAWN IN"));
  drawCountdown(dc,light);
  label(dc,78,233,tiny,WHITE,phase.observed?T("Synchronisé avec EE.log","Synced with EE.log"):T("Horaire estimé","Estimated cycle"));
